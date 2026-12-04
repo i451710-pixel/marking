@@ -1955,6 +1955,63 @@ function renderBookList(){
     `).join('');
   }
 }
+  /* ================== 帳簿拖拽排序邏輯 ================== */
+let draggedBookId = null;
+
+// 當開始拖拽時
+bookList.addEventListener('dragstart', (e) => {
+  const item = e.target.closest('.book-item');
+  if (!item) return;
+  draggedBookId = item.dataset.bookId;
+  item.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  // 解決 Firefox 拖拽需要設置資料的問題
+  e.dataTransfer.setData('text/plain', draggedBookId); 
+});
+
+// 當拖拽經過其他項目時，實時改變 DOM 順序（產生視覺效果）
+bookList.addEventListener('dragover', (e) => {
+  e.preventDefault(); // 阻止預設行為以允許放置
+  e.dataTransfer.dropEffect = 'move';
+  
+  const afterElement = getDragAfterElement(bookList, e.clientY);
+  const draggable = bookList.querySelector(`.book-item[data-book-id="${draggedBookId}"]`);
+  if (!draggable) return;
+
+  if (afterElement == null) {
+    bookList.appendChild(draggable);
+  } else {
+    bookList.insertBefore(draggable, afterElement);
+  }
+});
+
+// 當放開鼠標，拖拽結束時
+bookList.addEventListener('dragend', () => {
+  const draggable = document.querySelector('.book-item.dragging');
+  if (draggable) draggable.classList.remove('dragging');
+  
+  // 根據最新的 DOM 順序，更新 state.books 的陣列順序
+  const newOrderIds = Array.from(bookList.querySelectorAll('.book-item')).map(el => el.dataset.bookId);
+  
+  state.books.sort((a, b) => newOrderIds.indexOf(a.id) - newOrderIds.indexOf(b.id));
+  
+  saveState(); // 存檔並觸發雲端同步
+  renderBookList(); // 重新渲染，確保手機端的下拉選單順序也同步
+});
+
+// 輔助函數：計算鼠標當前位置應該插在哪個元素的前面
+function getDragAfterElement(container, y) {
+  const draggableElements = [...container.querySelectorAll('.book-item:not(.dragging)')];
+  return draggableElements.reduce((closest, child) => {
+    const box = child.getBoundingClientRect();
+    const offset = y - box.top - box.height / 2;
+    if (offset < 0 && offset > closest.offset) {
+      return { offset: offset, element: child };
+    } else {
+      return closest;
+    }
+  }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
 
 function renderAccounts(book){
   if(book.accounts.length === 0){ accList.innerHTML = '<div class="empty">尚未建立帳戶</div>'; return; }
