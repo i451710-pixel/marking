@@ -4703,7 +4703,7 @@ $('btnConfirmNewBook').addEventListener('click', () => {
   const name = $('newBookName').value.trim() || '新帳簿';
   const type = $('newBookType').value;
   const b = createBook(name, type);
-  state.books.push(b);
+  state.books.unshift(b);
   state.currentBookId = b.id;
   saveState();
   searchInput.value = ''; accFilter.value = ''; fAccount.value = ''; transferOrder = [];
