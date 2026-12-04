@@ -632,10 +632,36 @@ body.view-investment #viewMain { display: none; }
 .split-table tbody tr[data-member] { cursor: pointer; transition: background .15s; }
 .split-table tbody tr[data-member]:hover { background: var(--soft); }
 
+/* ===== 每日分隔：交替顏色 ===== */
 .tx-row.is-day-start {
-  border-top: 1.5px solid var(--orange); /* 改成橘色實線 */
   margin-top: 8px;
   padding-top: 12px;
+}
+
+/* 交替顏色 A：橘色 */
+.tx-row.is-day-start.day-color-a {
+  border-top: 1.5px solid var(--orange);
+}
+.tx-row.is-day-start.day-color-a .tx-date {
+  font-weight: 700;
+  color: var(--orange);
+  font-size: 12px;
+}
+
+/* 交替顏色 B：藍色 */
+.tx-row.is-day-start.day-color-b {
+  border-top: 1.5px solid #3b82f6; /* 可換成 var(--primary) 或其他色 */
+}
+.tx-row.is-day-start.day-color-b .tx-date {
+  font-weight: 700;
+  color: #3b82f6;
+  font-size: 12px;
+}
+
+/* 非當天首筆，隱藏日期文字 */
+.tx-row:not(.is-day-start) .tx-date {
+  color: transparent;
+  user-select: none;
 }
 .tx-row.is-day-start .tx-date {
   font-weight: 700;
@@ -2097,19 +2123,25 @@ function renderTx(book){
     
     const isOpen = isFiltering || openMonths.has(ym);
     let txRows = '';
-    if (isOpen) {
-    let lastDate = '';
-    for (const t of monthTxs) {
+  if (isOpen) {
+  let lastDate = '';
+  let dayGroupIndex = 0; // 👈 新增：紀錄天數群組
+  for (const t of monthTxs) {
     if (t.type === 'member_join' || t.type === 'member_leave') {
-      txRows += renderTxRow(t, book, accName, false);
+      txRows += renderTxRow(t, book, accName, false, 0);
       continue;
     }
     const d = t.date || '';
     const showDate = (d !== lastDate);
-    txRows += renderTxRow(t, book, accName, showDate);
-    lastDate = d;
-      }
+    // 👈 如果換了一天（且不是第一天），計數器 +1
+    if (showDate && lastDate !== '') {
+      dayGroupIndex++;
     }
+    
+    txRows += renderTxRow(t, book, accName, showDate, dayGroupIndex);
+    lastDate = d;
+  }
+}
     
     return `<details class="tx-month" data-ym="${ym}" ${isOpen ? 'open' : ''}>
       <summary>
@@ -2125,7 +2157,7 @@ function renderTx(book){
   }).join('');
 }
 
-function renderTxRow(t, book, accName, showDate = true){
+function renderTxRow(t, book, accName, showDate = true, dayGroupIndex = 0){
   if (t.type === 'member_join') return `<div class="tx-row sys-notice">---- ${esc(t.memberName)} 加入了 ----</div>`;
   if (t.type === 'member_leave') return `<div class="tx-row sys-notice leave">---- ${esc(t.memberName)} 離開了 ----</div>`;
 
@@ -2186,7 +2218,8 @@ function renderTxRow(t, book, accName, showDate = true){
   } else { return ''; }
 
   const dayStartCls = showDate ? 'is-day-start' : '';
-
+  const colorClass = showDate ? (dayGroupIndex % 2 === 0 ? 'day-color-a' : 'day-color-b') : '';
+  const dayStartCls = showDate ? `is-day-start ${colorClass}` : '';
   return `
     <div class="tx-row ${pending ? 'is-pending' : ''} ${dayStartCls}" data-tx-id="${t.id}" title="點擊空白處編輯">
       <div class="tx-date">${showDate ? esc(fmtDate(t.date)) : ''}</div>
@@ -4245,21 +4278,24 @@ async function shareScreenshot() {
     });
     
     let lastShotDate = '';
+    let shotDayIndex = 0;
     txs.forEach(t => {
-  if (t.type === 'member_join' || t.type === 'member_leave') {
-    let rowHtml = renderTxRow(t, book, accName, false);
+    if (t.type === 'member_join' || t.type === 'member_leave') {
+    let rowHtml = renderTxRow(t, book, accName, false, 0);
     rowHtml = rowHtml.replace(/<button[^>]*class="icon-btn[^"]*"[^>]*>.*?<\/button>/g, '');
     html += rowHtml;
     return;
   }
   const showDate = t.date !== lastShotDate;
-  lastShotDate = t.date;
-  let rowHtml = renderTxRow(t, book, accName, showDate);
+  if (showDate && lastShotDate !== '') {
+    shotDayIndex++;
+  }
+    lastShotDate = t.date;
+  let rowHtml = renderTxRow(t, book, accName, showDate, shotDayIndex);
   rowHtml = rowHtml.replace(/<button[^>]*class="icon-btn[^"]*"[^>]*>.*?<\/button>/g, '');
   html += rowHtml;
 });
     html += `</div></div>`;
-
     tempContainer.innerHTML = html;
 
     const style = document.createElement('style');
