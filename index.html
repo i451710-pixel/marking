@@ -2163,6 +2163,7 @@ function renderTx(book){
     String(t.payers ? t.payers.map(p=>p.name).join(',') : '').toLowerCase().includes(q) ||
     String(t.memberName || '').toLowerCase().includes(q)
   );
+  
   if(txs.length === 0){
     txList.innerHTML = `<div class="empty">${book.txs.length ? '沒有符合條件的紀錄' : '還沒有任何紀錄，從上方「記一筆」開始吧'}</div>`;
     return;
@@ -2176,7 +2177,7 @@ function renderTx(book){
   });
   const monthKeys = Object.keys(groups).sort((a, b) => b.localeCompare(a));
 
-    const validKeys = new Set(monthKeys);
+  const validKeys = new Set(monthKeys);
   [...openMonths].forEach(k => { if (!validKeys.has(k)) openMonths.delete(k); });
   if (!openMonthsInitialized && monthKeys.length > 0) { openMonthsInitialized = true; }
 
@@ -2197,47 +2198,49 @@ function renderTx(book){
     if (ym === '0000-00') monthLabel = '未知月份';
     else { const parts = ym.split('-'); monthLabel = `${parts[0]}年${parseInt(parts[1], 10)}月`; }
     
-       const isOpen = isFiltering || openMonths.has(ym);
+    const isOpen = isFiltering || openMonths.has(ym);
     let txRows = '';
     
     if (isOpen) {
       let currentDate = '';
       let dayGroupIndex = 0;
-      let firstInGroup = true;
+      let isCardOpen = false; 
 
       for (const t of monthTxs) {
+        // 處理系統訊息（加入/離開）
         if (t.type === 'member_join' || t.type === 'member_leave') {
-          if (currentDate !== '') {
+          if (isCardOpen) {
             txRows += '</div>'; // 關閉上一個卡片
             currentDate = '';
             dayGroupIndex++;
+            isCardOpen = false;
           }
           txRows += renderTxRow(t, book, accName, false);
           continue;
         }
 
-        const d = t.date || '';
-        // 如果換了一天，就開一個新卡片
+        const d = (t.date || '').trim(); // 強制清除空格
+        // 換了一天，開新卡片
         if (d !== currentDate) {
-          if (currentDate !== '') {
+          if (isCardOpen) {
             txRows += '</div>'; // 關閉上一個
-            dayGroupIndex++;    // 天數+1
+            dayGroupIndex++;    // 天數 +1
           }
           currentDate = d;
-          firstInGroup = true;
+          isCardOpen = true;
           
           // 判斷奇偶決定顏色
           const colorClass = (dayGroupIndex % 2 === 0) ? 'day-color-a' : 'day-color-b';
           txRows += `<div class="day-group-card ${colorClass}">`; 
+          
+          txRows += renderTxRow(t, book, accName, true); // 這天第一筆，顯示日期
         } else {
-          firstInGroup = false; // 同一天的第二筆以後，不顯示日期
+          txRows += renderTxRow(t, book, accName, false); // 同一天，隱藏日期
         }
-        
-        txRows += renderTxRow(t, book, accName, firstInGroup);
       }
       
-      if (currentDate !== '') {
-        txRows += '</div>'; // 關閉最後一個卡片
+      if (isCardOpen) {
+        txRows += '</div>'; // 迴圈結束，關閉最後一個卡片
       }
     }
     
