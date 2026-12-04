@@ -2174,14 +2174,14 @@ function renderTxRow(t, book, accName, showDate = true, dayGroupIndex = 0){
 
     let subParts = [];
     if (book.type === 'travel') {
-      // 旅行帳本 sub 格式：備註 付款人(金額) · 分攤: 參與者
       if (t.note && t.note.trim()) subParts.push(t.note.trim());
+      
       if (t.payers && t.payers.length) {
         const pNames = t.payers.map(p => `${p.name}(${fmt(p.amount)})`).join(', ');
         subParts.push(pNames);
       }
       if (t.participants && t.participants.length) {
-        subParts.push(`分攤: ${esc(t.participants.join(','))}`);
+        subParts.push(`分攤:\u00A0${esc(t.participants.join(','))}`);
       }
     } else {
       const aName = accName(t.accountId);
@@ -2189,7 +2189,6 @@ function renderTxRow(t, book, accName, showDate = true, dayGroupIndex = 0){
       if (t.note && t.note.trim()) subParts.push(t.note.trim());
     }
     sub = subParts.join(' · ');
-
     if(pending){
       cls = 'pending-amt';
       amtHtml = `<div><span class="pending-badge">待結算</span></div>`;
@@ -2216,10 +2215,12 @@ function renderTxRow(t, book, accName, showDate = true, dayGroupIndex = 0){
     sub = `${accName(t.accountId)} → ${accName(t.toAccountId)}${t.note ? ' · ' + t.note : ''}`;
     amtHtml = `<div>-${fmt(fromAmt)} ${esc(cur)}</div><div class="tx-amt-sub">+${fmt(toAmt)} ${esc(toCur)}${sameCur ? '' : ' · 匯率 ' + esc(fmtRate(rate))}</div>`;
   } else { return ''; }
+  let dayStartCls = '';
+  if (showDate) {
+    const colorClass = (dayGroupIndex % 2 === 0) ? 'day-color-a' : 'day-color-b';
+    dayStartCls = `is-day-start ${colorClass}`;
+  }
 
-  const dayStartCls = showDate ? 'is-day-start' : '';
-  const colorClass = showDate ? (dayGroupIndex % 2 === 0 ? 'day-color-a' : 'day-color-b') : '';
-  const dayStartCls = showDate ? `is-day-start ${colorClass}` : '';
   return `
     <div class="tx-row ${pending ? 'is-pending' : ''} ${dayStartCls}" data-tx-id="${t.id}" title="點擊空白處編輯">
       <div class="tx-date">${showDate ? esc(fmtDate(t.date)) : ''}</div>
