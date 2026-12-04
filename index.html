@@ -617,6 +617,21 @@ body.view-investment #viewMain { display: none; }
 
 .split-table tbody tr[data-member] { cursor: pointer; transition: background .15s; }
 .split-table tbody tr[data-member]:hover { background: var(--soft); }
+
+.tx-row.is-day-start {
+  border-top: 1px dashed var(--primary);
+  margin-top: 4px;
+  padding-top: 10px;
+}
+.tx-row.is-day-start .tx-date {
+  font-weight: 700;
+  color: var(--text);
+  font-size: 12px;
+}
+.tx-row:not(.is-day-start) .tx-date {
+  color: transparent;
+  user-select: none;
+}
   
 </style>
 </head>
@@ -1785,18 +1800,14 @@ function render(){
   if(!book){ location.reload(); return; }
   const isTravel = book.type === 'travel';
 
-  $('statsCard').hidden = isTravel;
-  $('accountsCard').hidden = true;
-  $('fAccountField').hidden = true;
-  $('eAccountField').hidden = true;
-  $('foreignDetails').hidden = false;
-  $('eForeignDetails').hidden = false;
+$('statsCard').hidden = false;           
+$('accountsCard').hidden = true;
+$('fAccountField').hidden = true;
+$('eAccountField').hidden = true;
+$('foreignDetails').hidden = false;
+$('eForeignDetails').hidden = false;
 
-  if (isTravel) {
-    if (pieChartInstance) { pieChartInstance.destroy(); pieChartInstance = null; }
-    if (lineChartInstance) { lineChartInstance.destroy(); lineChartInstance = null; }
-    $('fabAdd').hidden = true;
-  } else { $('fabAdd').hidden = false; }
+$('fabAdd').hidden = isTravel;
 
   renderBookList();
   renderAccounts(book);
@@ -1809,7 +1820,14 @@ function render(){
   renderAccFilter(book);
   renderTx(book);
   applyTypeUI();
-  if (!isTravel) { initChartSelectors(); drawCharts(); }
+ 
+  try {
+  initChartSelectors();
+  drawCharts();
+  } catch(e) {
+  console.warn('圖表初始化失敗', e);
+  }
+ 
   renderBudget(book);
   renderSettlement(book);
   renderMemberSpending(book);
@@ -2064,7 +2082,20 @@ function renderTx(book){
     else { const parts = ym.split('-'); monthLabel = `${parts[0]}年${parseInt(parts[1], 10)}月`; }
     
     const isOpen = isFiltering || openMonths.has(ym);
-    const txRows = isOpen ? monthTxs.map(t => renderTxRow(t, book, accName)).join('') : '';
+    let txRows = '';
+    if (isOpen) {
+    let lastDate = '';
+    for (const t of monthTxs) {
+    if (t.type === 'member_join' || t.type === 'member_leave') {
+      txRows += renderTxRow(t, book, accName, false);
+      continue;
+    }
+    const d = t.date || '';
+    const showDate = (d !== lastDate);
+    txRows += renderTxRow(t, book, accName, showDate);
+    lastDate = d;
+      }
+    }
     
     return `<details class="tx-month" data-ym="${ym}" ${isOpen ? 'open' : ''}>
       <summary>
@@ -2080,7 +2111,7 @@ function renderTx(book){
   }).join('');
 }
 
-function renderTxRow(t, book, accName){
+function renderTxRow(t, book, accName, showDate = true){
   if (t.type === 'member_join') return `<div class="tx-row sys-notice">---- ${esc(t.memberName)} 加入了 ----</div>`;
   if (t.type === 'member_leave') return `<div class="tx-row sys-notice leave">---- ${esc(t.memberName)} 離開了 ----</div>`;
 
@@ -2097,18 +2128,20 @@ function renderTxRow(t, book, accName){
 
     let subParts = [];
     if (book.type === 'travel') {
-      const actionLabel = isIncome ? '收取' : '代付';
+      // 旅行帳本 sub 格式：備註 付款人(金額) · 分攤: 參與者
+      if (t.note && t.note.trim()) subParts.push(t.note.trim());
       if (t.payers && t.payers.length) {
         const pNames = t.payers.map(p => `${p.name}(${fmt(p.amount)})`).join(', ');
-        subParts.push(`${pNames} ${actionLabel}`);
+        subParts.push(pNames);
       }
-      if (t.participants && t.participants.length) subParts.push(`分攤: ${esc(t.participants.join(','))}`);
+      if (t.participants && t.participants.length) {
+        subParts.push(`分攤: ${esc(t.participants.join(','))}`);
+      }
     } else {
       const aName = accName(t.accountId);
       subParts.push(aName.trim() || '無帳戶');
+      if (t.note && t.note.trim()) subParts.push(t.note.trim());
     }
-    
-    if (t.note && t.note.trim()) subParts.push(t.note.trim());
     sub = subParts.join(' · ');
 
     if(pending){
@@ -2138,9 +2171,11 @@ function renderTxRow(t, book, accName){
     amtHtml = `<div>-${fmt(fromAmt)} ${esc(cur)}</div><div class="tx-amt-sub">+${fmt(toAmt)} ${esc(toCur)}${sameCur ? '' : ' · 匯率 ' + esc(fmtRate(rate))}</div>`;
   } else { return ''; }
 
+  const dayStartCls = showDate ? 'is-day-start' : '';
+
   return `
-    <div class="tx-row ${pending ? 'is-pending' : ''}" data-tx-id="${t.id}" title="點擊空白處編輯">
-      <div class="tx-date">${esc(fmtDate(t.date))}</div>
+    <div class="tx-row ${pending ? 'is-pending' : ''} ${dayStartCls}" data-tx-id="${t.id}" title="點擊空白處編輯">
+      <div class="tx-date">${showDate ? esc(fmtDate(t.date)) : ''}</div>
       <div class="tx-main">
         <div class="tx-cat">${esc(title)}</div>
         <div class="tx-sub">${esc(sub)}</div>
@@ -3479,15 +3514,28 @@ function refreshAll(){
 /* ================== 图表 ================== */
 function initChartSelectors() {
   const book = getBook(); if(!book) return;
+  const isTravel = book.type === 'travel';
   const accSel = $('chartAccount');
+  const accLabel = $('chartAccountField').querySelector('label');
   const prevAcc = accSel.value;
-  accSel.innerHTML = '<option value="">全部帳戶</option>' + book.accounts.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
-  if (book.accounts.some(a => a.id === prevAcc)) accSel.value = prevAcc;
+
+  if (isTravel) {
+    if (accLabel) accLabel.textContent = '幣種';
+    accSel.innerHTML = book.currencies
+      .map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  } else {
+    if (accLabel) accLabel.textContent = '帳戶';
+    accSel.innerHTML = '<option value="">全部帳戶</option>' +
+      book.accounts.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+  }
+
+  if ([...accSel.options].some(o => o.value === prevAcc)) accSel.value = prevAcc;
+  else if (accSel.options.length > 0) accSel.value = accSel.options[0].value;
 
   const years = new Set(book.txs.map(t => t.date.substring(0, 4)));
   const currentYear = new Date().getFullYear().toString();
   years.add(currentYear);
-  const sortedYears = [...years].sort((a,b) => b - a);
+  const sortedYears = [...years].sort((a, b) => b - a);
   const yearSel = $('chartYear');
   const monthSel = $('chartMonth');
   const prevYear = yearSel.value;
@@ -3526,46 +3574,58 @@ function refreshLineCategorySelect(book) {
 }
 
 function drawCharts() {
-  const book = getBook(); if(!book || book.type === 'travel') return;
-  
+  const book = getBook(); if(!book) return;
+  const isTravel = book.type === 'travel';
+
   const mode = $('chartPeriod').value;
   $('chartYearField').hidden = mode === 'custom';
   $('chartMonthField').hidden = mode !== 'month';
   $('chartStartField').hidden = mode !== 'custom';
   $('chartEndField').hidden = mode !== 'custom';
-  
-  const accId = $('chartAccount').value;
+
+  const filterVal = $('chartAccount').value;
   let pieTxs = [];
   const y = $('chartYear').value;
   const m = $('chartMonth').value;
-  
-  if (mode === 'month') { 
-    const ym = `${y}-${String(m).padStart(2, '0')}`; 
-    pieTxs = getActiveTxs(book).filter(t => t.type === 'expense' && !t.pending && t.date.startsWith(ym)); 
-  } else if (mode === 'year') { 
-    pieTxs = getActiveTxs(book).filter(t => t.type === 'expense' && !t.pending && t.date.startsWith(y)); 
-  } else { 
-    const s = $('chartStart').value; const e = $('chartEnd').value; 
-    if (s && e) pieTxs = getActiveTxs(book).filter(t => t.type === 'expense' && !t.pending && t.date >= s && t.date <= e); 
+
+  if (mode === 'month') {
+    const ym = `${y}-${String(m).padStart(2, '0')}`;
+    pieTxs = getActiveTxs(book).filter(t => t.type === 'expense' && !t.pending && t.date.startsWith(ym));
+  } else if (mode === 'year') {
+    pieTxs = getActiveTxs(book).filter(t => t.type === 'expense' && !t.pending && t.date.startsWith(y));
+  } else {
+    const s = $('chartStart').value; const e = $('chartEnd').value;
+    if (s && e) pieTxs = getActiveTxs(book).filter(t => t.type === 'expense' && !t.pending && t.date >= s && t.date <= e);
   }
-  if (accId) pieTxs = pieTxs.filter(t => t.accountId === accId);
-  
+
+  // 帳戶 / 幣種過濾
+  if (isTravel) {
+    const cur = filterVal || book.currencies[0];
+    pieTxs = pieTxs.filter(t => (t.currency || book.currencies[0]) === cur);
+  } else if (filterVal) {
+    pieTxs = pieTxs.filter(t => t.accountId === filterVal);
+  }
+
   const catTotals = {};
-  pieTxs.forEach(t => { let mainCat = (t.category || '未分類').split('/')[0].trim(); if (!mainCat) mainCat = '未分類'; catTotals[mainCat] = (catTotals[mainCat] || 0) + (Number(t.amount) || 0); });
+  pieTxs.forEach(t => {
+    let mainCat = (t.category || '未分類').split('/')[0].trim();
+    if (!mainCat) mainCat = '未分類';
+    catTotals[mainCat] = (catTotals[mainCat] || 0) + (Number(t.amount) || 0);
+  });
   const pieLabels = Object.keys(catTotals);
   const pieData = Object.values(catTotals);
   const colors = ['#0f766e', '#f59e0b', '#3b82f6', '#ef4444', '#8b5cf6', '#10b981', '#ec4899', '#6366f1', '#14b8a6', '#f43f5e'];
-  
+
   if (pieChartInstance) pieChartInstance.destroy();
   pieChartInstance = new Chart($('pieChart'), {
     type: 'pie',
     data: { labels: pieLabels, datasets: [{ data: pieData, backgroundColor: colors.slice(0, pieLabels.length), borderWidth: 0 }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: getComputedStyle(document.body).getPropertyValue('--text') } }, title: { display: true, text: '分類消費總計', color: getComputedStyle(document.body).getPropertyValue('--text') } } }
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: getComputedStyle(document.body).getPropertyValue('--text') } }, title: { display: true, text: isTravel ? `分類消費總計（${filterVal || book.currencies[0]}）` : '分類消費總計', color: getComputedStyle(document.body).getPropertyValue('--text') } } }
   });
 
   const lineType = $('chartLineType').value;
   const lineCat = $('chartLineCategory').value;
-  
+
   const last12Months = [];
   const now = new Date();
   for (let i = 11; i >= 0; i--) {
@@ -3574,6 +3634,10 @@ function drawCharts() {
   }
 
   let lineTxs = getActiveTxs(book).filter(t => t.type === lineType && !t.pending);
+  if (isTravel) {
+    const cur = filterVal || book.currencies[0];
+    lineTxs = lineTxs.filter(t => (t.currency || book.currencies[0]) === cur);
+  }
   if (lineCat) {
     lineTxs = lineTxs.filter(t => {
       const mainCat = (t.category || '').split('/')[0].trim();
@@ -3597,31 +3661,31 @@ function drawCharts() {
   if (lineChartInstance) lineChartInstance.destroy();
   lineChartInstance = new Chart($('lineChart'), {
     type: 'line',
-    data: { 
-      labels: lineLabels, 
-      datasets: [{ 
-        label: chartTitle, 
-        data: lineData, 
-        borderColor: lineColor, 
+    data: {
+      labels: lineLabels,
+      datasets: [{
+        label: chartTitle,
+        data: lineData,
+        borderColor: lineColor,
         backgroundColor: lineColor + '20',
         fill: true,
-        tension: 0.3, 
-        borderWidth: 2, 
-        pointRadius: 3 
-      }] 
+        tension: 0.3,
+        borderWidth: 2,
+        pointRadius: 3
+      }]
     },
-    options: { 
-      responsive: true, 
-      maintainAspectRatio: false, 
-      interaction: { mode: 'index', intersect: false }, 
-      plugins: { 
-        legend: { display: false }, 
-        title: { display: true, text: chartTitle, color: getComputedStyle(document.body).getPropertyValue('--text') } 
-      }, 
-      scales: { 
-        x: { grid: { display: false }, ticks: { color: getComputedStyle(document.body).getPropertyValue('--muted') } }, 
-        y: { beginAtZero: true, ticks: { color: getComputedStyle(document.body).getPropertyValue('--muted') } } 
-      } 
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        title: { display: true, text: chartTitle, color: getComputedStyle(document.body).getPropertyValue('--text') }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: getComputedStyle(document.body).getPropertyValue('--muted') } },
+        y: { beginAtZero: true, ticks: { color: getComputedStyle(document.body).getPropertyValue('--muted') } }
+      }
     }
   });
 }
@@ -4166,11 +4230,20 @@ async function shareScreenshot() {
       return d !== 0 ? d : (b.createdAt || 0) - (a.createdAt || 0);
     });
     
+    let lastShotDate = '';
     txs.forEach(t => {
-      let rowHtml = renderTxRow(t, book, accName);
-      rowHtml = rowHtml.replace(/<button[^>]*class="icon-btn[^"]*"[^>]*>.*?<\/button>/g, '');
-      html += rowHtml;
-    });
+  if (t.type === 'member_join' || t.type === 'member_leave') {
+    let rowHtml = renderTxRow(t, book, accName, false);
+    rowHtml = rowHtml.replace(/<button[^>]*class="icon-btn[^"]*"[^>]*>.*?<\/button>/g, '');
+    html += rowHtml;
+    return;
+  }
+  const showDate = t.date !== lastShotDate;
+  lastShotDate = t.date;
+  let rowHtml = renderTxRow(t, book, accName, showDate);
+  rowHtml = rowHtml.replace(/<button[^>]*class="icon-btn[^"]*"[^>]*>.*?<\/button>/g, '');
+  html += rowHtml;
+});
     html += `</div></div>`;
 
     tempContainer.innerHTML = html;
