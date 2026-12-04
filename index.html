@@ -632,45 +632,46 @@ body.view-investment #viewMain { display: none; }
 .split-table tbody tr[data-member] { cursor: pointer; transition: background .15s; }
 .split-table tbody tr[data-member]:hover { background: var(--soft); }
 
-/* ===== 每日分隔：交替顏色 ===== */
-.tx-row.is-day-start {
-  margin-top: 8px;
-  padding-top: 12px;
+/* ===== 全新：每日群組卡片 ===== */
+.day-group-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  background: var(--card);
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
 }
 
 /* 交替顏色 A：橘色 */
-.tx-row.is-day-start.day-color-a {
-  border-top: 1.5px solid var(--orange);
+.day-group-card.day-color-a {
+  border-left: 4px solid var(--orange);
 }
-.tx-row.is-day-start.day-color-a .tx-date {
-  font-weight: 700;
+.day-group-card.day-color-a .tx-date {
   color: var(--orange);
-  font-size: 12px;
+  font-weight: 700;
 }
 
 /* 交替顏色 B：藍色 */
-.tx-row.is-day-start.day-color-b {
-  border-top: 1.5px solid #3b82f6; /* 可換成 var(--primary) 或其他色 */
+.day-group-card.day-color-b {
+  border-left: 4px solid #3b82f6;
 }
-.tx-row.is-day-start.day-color-b .tx-date {
-  font-weight: 700;
+.day-group-card.day-color-b .tx-date {
   color: #3b82f6;
-  font-size: 12px;
+  font-weight: 700;
 }
 
-/* 非當天首筆，隱藏日期文字 */
-.tx-row:not(.is-day-start) .tx-date {
-  color: transparent;
-  user-select: none;
+/* 卡片內的單筆交易樣式調整 */
+.day-group-card .tx-row {
+  border-bottom: 1px dashed var(--border);
+  margin: 0;
+  border-radius: 0;
+  padding: 10px 12px;
 }
-.tx-row.is-day-start .tx-date {
-  font-weight: 700;
-  color: var(--orange); /* 日期文字變橘色 */
-  font-size: 12px;
+.day-group-card .tx-row:last-child {
+  border-bottom: none;
 }
-.tx-row:not(.is-day-start) .tx-date {
-  color: transparent;
-  user-select: none;
+.day-group-card .tx-row:hover {
+  background: var(--soft);
 }
   
 </style>
@@ -2123,25 +2124,42 @@ function renderTx(book){
     
     const isOpen = isFiltering || openMonths.has(ym);
     let txRows = '';
-  if (isOpen) {
-  let lastDate = '';
-  let dayGroupIndex = 0; // 👈 新增：紀錄天數群組
-  for (const t of monthTxs) {
-    if (t.type === 'member_join' || t.type === 'member_leave') {
-      txRows += renderTxRow(t, book, accName, false, 0);
-      continue;
-    }
-    const d = t.date || '';
-    const showDate = (d !== lastDate);
-    // 👈 如果換了一天（且不是第一天），計數器 +1
-    if (showDate && lastDate !== '') {
-      dayGroupIndex++;
-    }
     
-    txRows += renderTxRow(t, book, accName, showDate, dayGroupIndex);
-    lastDate = d;
-  }
-}
+    if (isOpen) {
+      let currentDate = '';
+      let dayGroupIndex = 0;
+      let firstInGroup = true;
+
+      for (const t of monthTxs) {
+        // 1. 處理系統訊息（加入/離開）
+        if (t.type === 'member_join' || t.type === 'member_leave') {
+          if (currentDate !== '') {
+            txRows += '</div>'; // 先關閉上一個卡片
+            currentDate = '';
+            dayGroupIndex++;
+          }
+          txRows += renderTxRow(t, book, accName, false);
+          continue;
+        }
+        const d = t.date || '';
+        if (d !== currentDate) {
+          if (currentDate !== '') {
+            txRows += '</div>'; // 關閉上一個卡片
+            dayGroupIndex++;    // 天數索引 +1
+          }
+          currentDate = d;
+          firstInGroup = true;
+          const colorClass = (dayGroupIndex % 2 === 0) ? 'day-color-a' : 'day-color-b';
+          txRows += `<div class="day-group-card ${colorClass}">`; 
+        } else {
+          firstInGroup = false; // 同一天的第二筆以後，不顯示日期文字
+        }
+        txRows += renderTxRow(t, book, accName, firstInGroup);
+      }
+      if (currentDate !== '') {
+        txRows += '</div>'; 
+      }
+    }
     
     return `<details class="tx-month" data-ym="${ym}" ${isOpen ? 'open' : ''}>
       <summary>
@@ -2157,7 +2175,7 @@ function renderTx(book){
   }).join('');
 }
 
-function renderTxRow(t, book, accName, showDate = true, dayGroupIndex = 0){
+function renderTxRow(t, book, accName, showDate = true){
   if (t.type === 'member_join') return `<div class="tx-row sys-notice">---- ${esc(t.memberName)} 加入了 ----</div>`;
   if (t.type === 'member_leave') return `<div class="tx-row sys-notice leave">---- ${esc(t.memberName)} 離開了 ----</div>`;
 
@@ -2175,7 +2193,6 @@ function renderTxRow(t, book, accName, showDate = true, dayGroupIndex = 0){
     let subParts = [];
     if (book.type === 'travel') {
       if (t.note && t.note.trim()) subParts.push(t.note.trim());
-      
       if (t.payers && t.payers.length) {
         const pNames = t.payers.map(p => `${p.name}(${fmt(p.amount)})`).join(', ');
         subParts.push(pNames);
@@ -2189,6 +2206,7 @@ function renderTxRow(t, book, accName, showDate = true, dayGroupIndex = 0){
       if (t.note && t.note.trim()) subParts.push(t.note.trim());
     }
     sub = subParts.join(' · ');
+
     if(pending){
       cls = 'pending-amt';
       amtHtml = `<div><span class="pending-badge">待結算</span></div>`;
@@ -2215,14 +2233,9 @@ function renderTxRow(t, book, accName, showDate = true, dayGroupIndex = 0){
     sub = `${accName(t.accountId)} → ${accName(t.toAccountId)}${t.note ? ' · ' + t.note : ''}`;
     amtHtml = `<div>-${fmt(fromAmt)} ${esc(cur)}</div><div class="tx-amt-sub">+${fmt(toAmt)} ${esc(toCur)}${sameCur ? '' : ' · 匯率 ' + esc(fmtRate(rate))}</div>`;
   } else { return ''; }
-  let dayStartCls = '';
-  if (showDate) {
-    const colorClass = (dayGroupIndex % 2 === 0) ? 'day-color-a' : 'day-color-b';
-    dayStartCls = `is-day-start ${colorClass}`;
-  }
 
   return `
-    <div class="tx-row ${pending ? 'is-pending' : ''} ${dayStartCls}" data-tx-id="${t.id}" title="點擊空白處編輯">
+    <div class="tx-row ${pending ? 'is-pending' : ''}" data-tx-id="${t.id}" title="點擊空白處編輯">
       <div class="tx-date">${showDate ? esc(fmtDate(t.date)) : ''}</div>
       <div class="tx-main">
         <div class="tx-cat">${esc(title)}</div>
