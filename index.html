@@ -405,16 +405,30 @@ body.view-investment #viewMain { display: none; }
   .chart-container{ height: 240px; }
   .form-row .field{ flex: 1 1 100%; }
   
-  .tx-row { grid-template-columns: 40px minmax(0, 1fr) 80px 22px 24px; gap: 4px; padding: 10px 0; }
+  .tx-row {
+    grid-template-columns: 45px minmax(0, 1fr) auto 22px 24px;
+    gap: 6px;
+    padding: 10px 0;
+    align-items: start; 
+  }
   .tx-main { min-width: 0; }
-  .tx-amt { font-size: 13px; max-width: 80px; min-width: 0; }
+  .tx-amt { padding-top: 1px; }
   .tx-amt-sub { white-space: normal; word-break: break-all; text-align: right; font-size: 10px; line-height: 1.2; color: var(--muted); }
-  .tx-date { font-size: 11px; }
+  .tx-date { padding-top: 2px; }
   .tx-month > summary { padding: 9px 4px; }
   .tx-month-meta { gap: 7px; font-size: 11px; }
   .modal-backdrop{ padding: 10px; }
   .modal{ padding: 14px; border-radius: 12px; }
   .modal-wide{ max-width: 100%; }
+  .tx-row .icon-btn { margin-top: 1px; }
+  .tx-sub {
+  white-space: normal;      /* 允許換行 */
+  overflow: visible;        /* 取消隱藏 */
+  text-overflow: clip;      /* 取消省略號 */
+  word-break: break-word;   /* 避免超長英數字撐破版面 */
+  line-height: 1.4;
+  margin-top: 2px;
+  }
 }
 
 /* ===== 加載動畫 ===== */
@@ -619,13 +633,13 @@ body.view-investment #viewMain { display: none; }
 .split-table tbody tr[data-member]:hover { background: var(--soft); }
 
 .tx-row.is-day-start {
-  border-top: 1px dashed var(--primary);
-  margin-top: 4px;
-  padding-top: 10px;
+  border-top: 1.5px solid var(--orange); /* 改成橘色實線 */
+  margin-top: 8px;
+  padding-top: 12px;
 }
 .tx-row.is-day-start .tx-date {
   font-weight: 700;
-  color: var(--text);
+  color: var(--orange); /* 日期文字變橘色 */
   font-size: 12px;
 }
 .tx-row:not(.is-day-start) .tx-date {
