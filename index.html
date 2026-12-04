@@ -284,20 +284,21 @@ input[type=range]::-moz-range-thumb{ width:16px; height:16px; border-radius:50%;
 }
 
 /* ===== 全域底部導航 ===== */
+/* ===== 全域底部導航（電腦端預設大尺寸） ===== */
 .mobile-nav {
   position: fixed; bottom: 0; left: 0; right: 0;
   background: var(--card); border-top: 1px solid var(--border);
   display: flex; justify-content: space-around;
-  padding: 2px 0 calc(2px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 0 calc(6px + env(safe-area-inset-bottom, 0px));
   z-index: 90; box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
 }
 .mobile-nav .nav-item {
   display: flex; flex-direction: column; align-items: center;
-  color: var(--muted); font-size: 8px; font-weight: 500; cursor: pointer;
-  padding: 3px 12px; transition: color .15s; position: relative;
+  color: var(--muted); font-size: 12px; font-weight: 500; cursor: pointer;
+  padding: 6px 20px; transition: color .15s; position: relative;
 }
 .mobile-nav .nav-item.active { color: var(--primary); font-weight: 700; }
-.mobile-nav .nav-item .icon { font-size: 14px; margin-bottom: 1px; }
+.mobile-nav .nav-item .icon { font-size: 22px; margin-bottom: 2px; }
 .nav-dot {
   position: absolute; top: 0px; right: 10px; width: 10px; height: 10px;
   background: var(--red); border-radius: 50%; border: 2px solid var(--card);
@@ -548,6 +549,23 @@ body.view-investment #viewMain { display: none; }
 @media (max-width: 768px) {
   .member-spend-row { gap: 8px; padding: 9px 10px; }
   .member-spend-val { font-size: 13px; }
+  .mobile-nav {
+    padding: 2px 0 calc(3px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-nav .nav-item {
+    font-size: 8px;
+    padding: 3px 12px;
+  }
+  .mobile-nav .nav-item .icon {
+    font-size: 14px;
+    margin-bottom: 1px;
+  }
+  
+  /* 👇 順便調整手機端的底部留白，避免留太多空白 */
+  body {
+    padding-bottom: 50px; 
+  }
+}
 }
 
 /* ===== 手機端分帳總覽 ===== */
@@ -3278,9 +3296,9 @@ function renderManageModal(){
     </section>
 
     <section class="manage-sec">
-      <h3>云端同步 <span class="hint" id="syncStatusLabel">未启用</span></h3>
+      <h3>同步 <span class="hint" id="syncStatusLabel">未啟用</span></h3>
       <div class="hint" style="margin-bottom:8px;">
-        透过 GitHub Gist 在多台设备同步记账数据。Token 只存在本机浏览器。
+        透過 GitHub Gist 在多台設備同步數據。
       </div>
       <div class="form-row">
         <div class="field wide">
@@ -3290,14 +3308,14 @@ function renderManageModal(){
       </div>
       <div class="form-row" style="margin-top:8px;">
         <div class="field wide">
-          <label>Gist ID（首次推送后自动填入；换设备时填同一个 ID）</label>
+          <label>Gist ID（首次推送后自动填入；換設備時填同一个 ID）</label>
           <input type="text" id="syncGistIdInput" placeholder="留空自动建立新 Gist">
         </div>
       </div>
       <div class="form-row" style="margin-top:10px;">
-        <button type="button" class="btn" id="btnSyncSave">储存设定</button>
+        <button type="button" class="btn" id="btnSyncSave">儲存</button>
         <button type="button" class="btn btn-primary" id="btnSyncNow">立即同步</button>
-        <button type="button" class="btn danger" id="btnSyncClear">清除设定</button>
+        <button type="button" class="btn danger" id="btnSyncClear">清除</button>
       </div>
       <div class="hint" id="syncInfo" style="margin-top:10px;"></div>
     </section>
@@ -4288,7 +4306,7 @@ async function shareScreenshot() {
       </div>
     `;
 
-    // 4. 生成所有交易記錄 (平鋪展開，不折疊)
+        // 4. 生成所有交易記錄 (平鋪展開，不折疊)
     html += `<div class="summary-section"><div class="summary-section-title">📝 交易紀錄</div><div class="tx-list-screenshot">`;
     const accName = id => { const a = book.accounts.find(x => x.id === id); return a ? a.name : '（已刪除）'; };
     const txs = getActiveTxs(book).slice().sort((a, b) => {
@@ -4296,24 +4314,45 @@ async function shareScreenshot() {
       return d !== 0 ? d : (b.createdAt || 0) - (a.createdAt || 0);
     });
     
-    let lastShotDate = '';
-    let shotDayIndex = 0;
+    let currentDate = '';
+    let dayGroupIndex = 0;
+    let firstInGroup = true;
+
     txs.forEach(t => {
-    if (t.type === 'member_join' || t.type === 'member_leave') {
-    let rowHtml = renderTxRow(t, book, accName, false, 0);
-    rowHtml = rowHtml.replace(/<button[^>]*class="icon-btn[^"]*"[^>]*>.*?<\/button>/g, '');
-    html += rowHtml;
-    return;
-  }
-  const showDate = t.date !== lastShotDate;
-  if (showDate && lastShotDate !== '') {
-    shotDayIndex++;
-  }
-    lastShotDate = t.date;
-  let rowHtml = renderTxRow(t, book, accName, showDate, shotDayIndex);
-  rowHtml = rowHtml.replace(/<button[^>]*class="icon-btn[^"]*"[^>]*>.*?<\/button>/g, '');
-  html += rowHtml;
-});
+      if (t.type === 'member_join' || t.type === 'member_leave') {
+        if (currentDate !== '') {
+          html += '</div>';
+          currentDate = '';
+          dayGroupIndex++;
+        }
+        let rowHtml = renderTxRow(t, book, accName, false);
+        rowHtml = rowHtml.replace(/<button[^>]*class="icon-btn[^"]*"[^>]*>.*?<\/button>/g, '');
+        html += rowHtml;
+        return;
+      }
+
+      const d = t.date || '';
+      if (d !== currentDate) {
+        if (currentDate !== '') {
+          html += '</div>';
+          dayGroupIndex++;
+        }
+        currentDate = d;
+        firstInGroup = true;
+        const colorClass = (dayGroupIndex % 2 === 0) ? 'day-color-a' : 'day-color-b';
+        html += `<div class="day-group-card ${colorClass}">`;
+      } else {
+        firstInGroup = false;
+      }
+      
+      let rowHtml = renderTxRow(t, book, accName, firstInGroup);
+      rowHtml = rowHtml.replace(/<button[^>]*class="icon-btn[^"]*"[^>]*>.*?<\/button>/g, '');
+      html += rowHtml;
+    });
+    
+    if (currentDate !== '') {
+      html += '</div>';
+    }
     html += `</div></div>`;
     tempContainer.innerHTML = html;
 
@@ -4321,8 +4360,13 @@ async function shareScreenshot() {
     style.textContent = `
       .tx-row { grid-template-columns: 52px 1fr auto !important; }
       .tx-list-screenshot { display: flex; flex-direction: column; margin: 0 -4px; }
-      .tx-list-screenshot .tx-row:last-child { border-bottom: none; }
       .summary-section-title { color: var(--primary) !important; }
+      
+      /* 👇 截圖專用的卡片樣式微調 */
+      .day-group-card { margin-bottom: 10px !important; }
+      .day-group-card .tx-row { border-bottom: 1px dashed var(--border) !important; padding: 8px 12px !important; }
+      .day-group-card .tx-row:last-child { border-bottom: none !important; }
+      .day-group-card .tx-date { font-size: 12px !important; }
     `;
     tempContainer.appendChild(style);
     document.body.appendChild(tempContainer);
