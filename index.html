@@ -288,16 +288,16 @@ input[type=range]::-moz-range-thumb{ width:16px; height:16px; border-radius:50%;
   position: fixed; bottom: 0; left: 0; right: 0;
   background: var(--card); border-top: 1px solid var(--border);
   display: flex; justify-content: space-around;
-  padding: 3px 0 calc(3px + env(safe-area-inset-bottom, 0px));
+  padding: 2px 0 calc(2px + env(safe-area-inset-bottom, 0px));
   z-index: 90; box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
 }
 .mobile-nav .nav-item {
   display: flex; flex-direction: column; align-items: center;
-  color: var(--muted); font-size: 10px; font-weight: 500; cursor: pointer;
+  color: var(--muted); font-size: 8px; font-weight: 500; cursor: pointer;
   padding: 3px 12px; transition: color .15s; position: relative;
 }
 .mobile-nav .nav-item.active { color: var(--primary); font-weight: 700; }
-.mobile-nav .nav-item .icon { font-size: 18px; margin-bottom: 1px; }
+.mobile-nav .nav-item .icon { font-size: 14px; margin-bottom: 1px; }
 .nav-dot {
   position: absolute; top: 0px; right: 10px; width: 10px; height: 10px;
   background: var(--red); border-radius: 50%; border: 2px solid var(--card);
@@ -632,7 +632,6 @@ body.view-investment #viewMain { display: none; }
 .split-table tbody tr[data-member] { cursor: pointer; transition: background .15s; }
 .split-table tbody tr[data-member]:hover { background: var(--soft); }
 
-/* ===== 全新：每日群組卡片 ===== */
 .day-group-card {
   border: 1px solid var(--border) !important;
   border-radius: 12px !important;
@@ -2123,7 +2122,7 @@ function renderTx(book){
     if (ym === '0000-00') monthLabel = '未知月份';
     else { const parts = ym.split('-'); monthLabel = `${parts[0]}年${parseInt(parts[1], 10)}月`; }
     
-        const isOpen = isFiltering || openMonths.has(ym);
+       const isOpen = isFiltering || openMonths.has(ym);
     let txRows = '';
     
     if (isOpen) {
@@ -2134,7 +2133,7 @@ function renderTx(book){
       for (const t of monthTxs) {
         if (t.type === 'member_join' || t.type === 'member_leave') {
           if (currentDate !== '') {
-            txRows += '</div>';
+            txRows += '</div>'; // 關閉上一個卡片
             currentDate = '';
             dayGroupIndex++;
           }
@@ -2156,7 +2155,7 @@ function renderTx(book){
           const colorClass = (dayGroupIndex % 2 === 0) ? 'day-color-a' : 'day-color-b';
           txRows += `<div class="day-group-card ${colorClass}">`; 
         } else {
-          firstInGroup = false; // 同一天不重複顯示日期
+          firstInGroup = false; // 同一天的第二筆以後，不顯示日期
         }
         
         txRows += renderTxRow(t, book, accName, firstInGroup);
