@@ -5831,33 +5831,26 @@ function calculateSettlementPlan() {
     activeMembers.sort().forEach(m => {
       html += `<tr><td style="text-align:left; font-weight:600;">${esc(m)}</td>`;
       let totalNet = 0;
-      
       // 輸出非基準幣種的原始值與換算值
       mergedCurs.forEach(cur => {
         let bal = currencyBalances[cur]?.[m] || 0;
         if (cur === baseCur) return;
-        
         const converted = bal * rates[cur];
         totalNet += converted;
-        
         html += `<td style="color:${bal > 0 ? 'var(--green)' : (bal < 0 ? 'var(--red)' : 'var(--muted)')};">${bal > 0 ? '+' : ''}${fmt(bal)}</td>`;
         html += `<td style="color:${converted > 0 ? 'var(--green)' : (converted < 0 ? 'var(--red)' : 'var(--muted)')};">${converted > 0 ? '+' : ''}${fmt(converted)}</td>`;
       });
-      
       // 輸出基準幣種的原始值，並計算最終總額
       const baseBal = currencyBalances[baseCur]?.[m] || 0;
       totalNet += baseBal;
-      
       html += `<td style="color:${baseBal > 0 ? 'var(--green)' : (baseBal < 0 ? 'var(--red)' : 'var(--muted)')};">${baseBal > 0 ? '+' : ''}${fmt(baseBal)}</td>`;
       html += `<td style="font-weight:bold; color:${totalNet > 0 ? 'var(--green)' : (totalNet < 0 ? 'var(--red)' : 'var(--muted)')};">${totalNet > 0 ? '+' : ''}${fmt(totalNet)}</td>`;
       html += `</tr>`;
     });
     html += `</tbody></table></div>`;
   }
-
   resultArea.innerHTML = html;
 }
-
 // 截圖分享清帳結果
 async function shareSettleResult() {
   const resultArea = $('settleResultArea');
@@ -5866,28 +5859,64 @@ async function shareSettleResult() {
   const origText = btn.textContent; btn.textContent = '生成中…'; btn.disabled = true;
 
   const tempContainer = document.createElement('div');
-  tempContainer.style.cssText = `position: fixed; left: -9999px; top: 0; width: 400px; background: var(--card); color: var(--text); padding: 20px; box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; border-radius: 16px;`;
+  // 稍微加寬容器，避免原本的多幣種表格被擠壓
+  tempContainer.style.cssText = `position: fixed; left: -9999px; top: 0; width: 480px; background: var(--card); color: var(--text); padding: 20px; box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; border-radius: 16px;`;
 
   try {
-    tempContainer.innerHTML = `
+    // 獲取原始應收應付表格內容
+    const book = getBook();
+    renderSettlement(book); // 確保數據是最新的
+    const settleHtml = $('settlementList').innerHTML;
+
+    // 組合截圖內容
+    let htmlContent = `
       <div style="text-align: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px dashed var(--border);">
         <div style="font-size: 18px; font-weight: 700; color: var(--primary);">🤝 一鍵清帳結果</div>
         <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">${esc(todayStr())}</div>
-      </div>${resultArea.innerHTML}`;
+      </div>
+    `;
+
+    // 1. 插入原始的「每人應付/應收」表格
+    if (settleHtml) {
+      htmlContent += `
+        <div class="summary-section" style="margin-bottom: 20px;">
+          <div class="summary-section-title" style="font-size: 13px; color: var(--text); margin-bottom: 8px; font-weight: bold; border-bottom: 1px solid var(--border); padding-bottom: 4px;">📊 原始應收 / 應付</div>
+          ${settleHtml}
+        </div>
+      `;
+    }
+    // 2. 插入一鍵清帳的結果（還款建議 + 換算明細）
+    htmlContent += resultArea.innerHTML;
+
+    tempContainer.innerHTML = htmlContent;
     document.body.appendChild(tempContainer);
-    const canvas = await html2canvas(tempContainer, { backgroundColor: getComputedStyle(document.body).getPropertyValue('--card').trim() || '#fff', scale: Math.min(window.devicePixelRatio || 1, 3), useCORS: true, logging: false });
+
+    const canvas = await html2canvas(tempContainer, { 
+      backgroundColor: getComputedStyle(document.body).getPropertyValue('--card').trim() || '#fff', 
+      scale: Math.min(window.devicePixelRatio || 1, 3), 
+      useCORS: true, 
+      logging: false 
+    });
+    
     document.body.removeChild(tempContainer);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     
     const file = new File([blob], `清帳結果_${todayStr()}.png`, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: '清帳結果', text: '還款建議！' });
+      await navigator.share({ files: [file], title: '清帳結果', text: '這是最新的清帳與還款建議！' });
     } else {
-      const url = URL.createObjectURL(blob); const a = document.createElement('a');
-      a.href = url; a.download = `清帳結果_${todayStr()}.png`;
-      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      const url = URL.createObjectURL(blob); 
+      const a = document.createElement('a');
+      a.href = url; 
+      a.download = `清帳結果_${todayStr()}.png`;
+      document.body.appendChild(a); 
+      a.click(); 
+      a.remove(); 
+      URL.revokeObjectURL(url);
     }
-  } catch (e) { console.error(e); } finally {
+  } catch (e) {
+    console.error(e);
+  } finally {
     if (tempContainer.parentNode) document.body.removeChild(tempContainer);
     btn.textContent = origText; btn.disabled = false;
   }
