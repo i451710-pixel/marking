@@ -2227,7 +2227,14 @@ function renderTx(book){
       </summary>
       <div class="tx-month-body">${txRows}</div>
     </details>`;
-  }).join('');
+      }).join('');
+  txList.querySelectorAll('.tx-month').forEach(details => {
+    details.addEventListener('toggle', (e) => {
+      const ym = e.target.dataset.ym;
+      if (e.target.open) openMonths.add(ym);
+      else openMonths.delete(ym);
+    });
+  });
 }
 
 function renderTxRow(t, book, accName, showDate = true){
