@@ -2176,6 +2176,8 @@ function renderTx(book){
   const isFiltering = !!(q || accF);
   const accName = id => { const a = book.accounts.find(x => x.id === id); return a ? a.name : '（已刪除）'; };
 
+  currentFilteredTxsByMonth = groups;
+
   txList.innerHTML = monthKeys.map(ym => {
     const monthTxs = groups[ym];
     let sumExp = 0, sumInc = 0;
@@ -2184,40 +2186,16 @@ function renderTx(book){
       if (t.type === 'expense') sumExp += Number(t.amount) || 0;
       else if (t.type === 'income') sumInc += Number(t.amount) || 0;
     });
-    
-    let monthLabel = ym === '0000-00' ? '未知' : `${ym.split('-')[0]}年${parseInt(ym.split('-')[1], 10)}月`;
-    const isOpen = isFiltering || openMonths.has(ym);
-    let txRows = '';
-    
-    if (isOpen) {
-      let currentDate = '';
-      let dayGroupIndex = 0;
-      for (let i = 0; i < monthTxs.length; i++) {
-        const t = monthTxs[i];
-        if (t.type === 'member_join' || t.type === 'member_leave') {
-          txRows += renderTxRow(t, book, accName, false);
-          continue;
-        }
 
-        const d = (t.date || '').trim();
-        let isFirst = false;
-        if (d !== currentDate) {
-          if (currentDate !== '') {
-            txRows += '</div>'; // 關閉上一個卡片
-            dayGroupIndex++;
-          }
-          currentDate = d;
-          const colorClass = (dayGroupIndex % 2 === 0) ? 'day-color-a' : 'day-color-b';
-          txRows += `<div class="day-group-card ${colorClass}">`; 
-          isFirst = true;
-        }
-        txRows += renderTxRow(t, book, accName, isFirst);
-      }
-      if (currentDate !== '') txRows += '</div>';
-    }
-    return `<details class="tx-month" data-ym="${ym}" ${isOpen ? 'open' : ''}>
+    const monthLabel = ym === '0000-00'
+      ? '未知'
+      : `${ym.split('-')[0]}年${parseInt(ym.split('-')[1], 10)}月`;
+    const isOpen = isFiltering || openMonths.has(ym);
+    const txRows = isOpen ? buildMonthRowsHtml(monthTxs, book, accName) : '';
+
+    return `<details class="tx-month" data-ym="${esc(ym)}" ${isOpen ? 'open' : ''}>
       <summary>
-        <span class="tx-month-label">${monthLabel}</span>
+        <span class="tx-month-label">${esc(monthLabel)}</span>
         <span class="tx-month-meta">
           <span class="tx-month-count">${monthTxs.length} 筆</span>
           ${sumExp > 0 ? `<span class="tx-month-exp">-${fmt(sumExp)}</span>` : ''}
@@ -2227,15 +2205,43 @@ function renderTx(book){
       <div class="tx-month-body">${txRows}</div>
     </details>`;
   }).join('');
-  txList.querySelectorAll('.tx-month').forEach(details => {
-    details.addEventListener('toggle', (e) => {
-      const ym = e.target.dataset.ym;
-      if (e.target.open) openMonths.add(ym);
-      else openMonths.delete(ym);
-    });
-  });
 }
 
+function buildMonthRowsHtml(monthTxs, book, accName) {
+  let html = '';
+  let currentDate = '';
+  let dayGroupIndex = 0;
+
+  for (let i = 0; i < monthTxs.length; i++) {
+    const t = monthTxs[i];
+    if (t.type === 'member_join' || t.type === 'member_leave') {
+      if (currentDate !== '') {
+        html += '</div>';
+        currentDate = '';
+        dayGroupIndex++;
+      }
+      html += renderTxRow(t, book, accName, false);
+      continue;
+    }
+
+    const d = (t.date || '').trim();
+    let isFirst = false;
+    if (d !== currentDate) {
+      if (currentDate !== '') {
+        html += '</div>';
+        dayGroupIndex++;
+      }
+      currentDate = d;
+      const colorClass = (dayGroupIndex % 2 === 0) ? 'day-color-a' : 'day-color-b';
+      html += `<div class="day-group-card ${colorClass}">`;
+      isFirst = true;
+    }
+    html += renderTxRow(t, book, accName, isFirst);
+  }
+  if (currentDate !== '') html += '</div>';
+  return html;
+}
+  
 function renderTxRow(t, book, accName, showDate = true){
   if (t.type === 'member_join') return `<div class="tx-row sys-notice">---- ${esc(t.memberName)} 加入了 ----</div>`;
   if (t.type === 'member_leave') return `<div class="tx-row sys-notice leave">---- ${esc(t.memberName)} 離開了 ----</div>`;
@@ -5386,15 +5392,19 @@ txList.addEventListener('toggle', e => {
   if (!d.matches || !d.matches('.tx-month')) return;
   const ym = d.dataset.ym;
   if (!ym) return;
-  
+
   if (d.open) {
     openMonths.add(ym);
     const body = d.querySelector('.tx-month-body');
     if (body && body.innerHTML.trim() === '') {
-      const book = getBook(); if(!book) return;
+      const book = getBook();
+      if (!book) return;
       const monthTxs = currentFilteredTxsByMonth[ym] || [];
-      const accName = id => { const a = book.accounts.find(x => x.id === id); return a ? a.name : '（已刪除）'; };
-      body.innerHTML = monthTxs.map(t => renderTxRow(t, book, accName)).join('');
+      const accName = id => {
+        const a = book.accounts.find(x => x.id === id);
+        return a ? a.name : '（已刪除）';
+      };
+      body.innerHTML = buildMonthRowsHtml(monthTxs, book, accName);
     }
   } else {
     openMonths.delete(ym);
