@@ -5634,33 +5634,59 @@ function openSettleModal() {
     $('settleConfigArea').innerHTML = '<div class="settle-empty">目前沒有任何欠款紀錄</div>';
     return;
   }
+  // 預設基準幣種：如果有記錄上次選的，就用上次的，否則用第一個
+  let currentBaseCur = window.lastBaseCur || currencies[0];
+  if (!currencies.includes(currentBaseCur)) currentBaseCur = currencies[0];
 
-  const baseCur = currencies[0]; 
-  let html = `<div class="hint" style="margin-bottom:8px;">基準幣種：<b>${esc(baseCur)}</b>（其他幣種將按下方匯率轉換為 ${esc(baseCur)}）</div>`;
-  
-  currencies.forEach(cur => {
-    if (cur === baseCur) return;
-    const savedRate = currentSettleRates[cur] || '';
-    html += `
-      <div class="settle-merge-row" data-cur="${esc(cur)}">
-        <span style="font-weight:600; width:50px;">1 ${esc(cur)} =</span>
-        <input type="number" class="calc-input settle-rate" step="any" min="0" placeholder="匯率" value="${savedRate}">
-        <span style="font-weight:600;">${esc(baseCur)}</span>
-        <label style="display:flex; align-items:center; gap:4px; font-size:12px; margin-left:auto; cursor:pointer;">
-          <input type="checkbox" class="settle-include" ${savedRate ? 'checked' : ''}> 合併結算
-        </label>
-      </div>`;
-  });
-
+  let html = `
+    <div class="form-row" style="margin-bottom:12px; align-items:center;">
+      <label style="font-size:14px; font-weight:600; white-space:nowrap;">選擇基準幣種：</label>
+      <select id="settleBaseCurSelect" style="flex:1; font-size:15px; font-weight:700; color:var(--primary);">
+        ${currencies.map(c => `<option value="${esc(c)}" ${c === currentBaseCur ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+      </select>
+    </div>
+    <div id="settleRateRows"></div>
+  `;
   $('settleConfigArea').innerHTML = html;
-  
-  document.querySelectorAll('.settle-rate').forEach(inp => {
-    inp.addEventListener('input', (e) => {
-      const row = e.target.closest('.settle-merge-row');
-      const cur = row.dataset.cur;
-      currentSettleRates[cur] = parseFloat(e.target.value) || 0;
-      row.querySelector('.settle-include').checked = currentSettleRates[cur] > 0;
+
+  // 渲染匯率輸入框的輔助函數
+  const renderRateRows = (baseCur) => {
+    let rowsHtml = '';
+    currencies.forEach(cur => {
+      if (cur === baseCur) return;
+      // 嘗試讀取之前輸入過的匯率
+      const savedRate = currentSettleRates[cur] || '';
+      rowsHtml += `
+        <div class="settle-merge-row" data-cur="${esc(cur)}">
+          <span style="font-weight:600; width:50px;">1 ${esc(cur)} =</span>
+          <input type="number" class="calc-input settle-rate" step="any" min="0" placeholder="匯率" value="${savedRate}">
+          <span style="font-weight:600;">${esc(baseCur)}</span>
+          <label style="display:flex; align-items:center; gap:4px; font-size:12px; margin-left:auto; cursor:pointer;">
+            <input type="checkbox" class="settle-include" ${savedRate ? 'checked' : ''}> 合併結算
+          </label>
+        </div>`;
     });
+    
+    $('settleRateRows').innerHTML = rowsHtml || '<div class="hint" style="padding:10px 0; text-align:center;">無其他幣種，直接進行結算</div>';
+        // 綁定輸入事件
+    document.querySelectorAll('.settle-rate').forEach(inp => {
+      inp.addEventListener('input', (e) => {
+        const row = e.target.closest('.settle-merge-row');
+        const cur = row.dataset.cur;
+        currentSettleRates[cur] = parseFloat(e.target.value) || 0;
+        row.querySelector('.settle-include').checked = currentSettleRates[cur] > 0;
+      });
+    });
+  };
+  // 初始渲染匯率框
+  renderRateRows(currentBaseCur);
+  // 監聽下拉選單切換
+  $('settleBaseCurSelect').addEventListener('change', (e) => {
+    const newBase = e.target.value;
+    window.lastBaseCur = newBase; // 記住使用者的選擇
+    $('settleResultArea').innerHTML = ''; // 清空舊結果
+    $('btnShareSettleResult').style.display = 'none';
+    renderRateRows(newBase); // 重新渲染
   });
 }
 
@@ -5672,7 +5698,10 @@ function calculateSettlementPlan() {
   const currencies = Object.keys(currencyBalances).sort();
   if (currencies.length === 0) return;
 
-  const baseCur = currencies[0];
+  // 👇 從下拉選單獲取當前的基準幣種
+  const baseCurEl = document.getElementById('settleBaseCurSelect');
+  const baseCur = baseCurEl ? baseCurEl.value : currencies[0];
+  
   const netBalances = {}; 
   const allMembers = new Set();
   currencies.forEach(cur => Object.keys(currencyBalances[cur]).forEach(m => allMembers.add(m)));
@@ -5721,7 +5750,7 @@ function calculateSettlementPlan() {
     return;
   }
 
-  let html = `<div class="summary-section-title" style="margin-top:16px;">💡 最佳還款建議（${esc(baseCur)} 結算）</div><div class="settle-result-list">`;
+  let html = `<div class="summary-section-title" style="margin-top:16px;">💡 最佳還款建議（以 ${esc(baseCur)} 結算）</div><div class="settle-result-list">`;
   transfers.forEach(t => {
     html += `
       <div class="settle-result-card">
