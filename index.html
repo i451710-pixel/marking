@@ -431,7 +431,26 @@ body.view-investment #viewMain { display: none; }
   margin-top: 2px;
   }
 }
-
+/* =========================================
+   3. 一鍵清帳彈窗專用樣式
+   ========================================= */
+.settle-merge-row {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px; background: var(--soft); border: 1px solid var(--border);
+  border-radius: 8px; margin-bottom: 8px;
+}
+.settle-merge-row input { flex: 1; min-width: 80px; text-align: right; }
+.settle-result-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.settle-result-card {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px; background: rgba(15,118,110,.08);
+  border: 1px solid var(--primary); border-radius: 10px;
+  font-weight: 700; font-size: 15px; color: var(--text);
+}
+.settle-result-card span.arrow { color: var(--muted); margin: 0 10px; font-weight: 400; }
+.settle-result-card .amt { color: var(--primary); font-size: 16px; }
+.settle-empty { text-align: center; color: var(--muted); padding: 20px; font-size: 13px; }
+  
 /* ===== 加載動畫 ===== */
 #loadingOverlay {
   position: fixed; inset: 0; background: var(--bg); z-index: 9999;
@@ -549,20 +568,10 @@ body.view-investment #viewMain { display: none; }
 @media (max-width: 768px) {
   .member-spend-row { gap: 8px; padding: 9px 10px; }
   .member-spend-val { font-size: 13px; }
-  .mobile-nav {
-    padding: 2px 0 calc(3px + env(safe-area-inset-bottom, 0px));
-  }
-  .mobile-nav .nav-item {
-    font-size: 8px;
-    padding: 3px 12px;
-  }
-  .mobile-nav .nav-item .icon {
-    font-size: 14px;
-    margin-bottom: 1px;
-  }
-  body {
-    padding-bottom: 50px; 
-  }
+  .mobile-nav {padding: 2px 0 calc(3px + env(safe-area-inset-bottom, 0px));}
+  .mobile-nav .nav-item {font-size: 8px; padding: 3px 12px;}
+  .mobile-nav .nav-item .icon {font-size: 14px; margin-bottom: 1px; }
+  body { padding-bottom: 50px; }
 }
 /* ===== 手機端分帳總覽 ===== */
 #mobileSummaryCard { display: none; }
@@ -653,26 +662,14 @@ body.view-investment #viewMain { display: none; }
   background: var(--card) !important;
   overflow: hidden !important;
   box-shadow: 0 1px 3px rgba(0,0,0,0.02) !important;
+  display: flex;
+  flex-direction: column;
 }
+.day-group-card.day-color-a { border-left: 4px solid var(--orange) !important; }
+.day-group-card.day-color-b { border-left: 4px solid #3b82f6 !important; }
+.day-group-card.day-color-a .tx-date { color: var(--orange) !important; font-weight: 700 !important; }
+.day-group-card.day-color-b .tx-date { color: #3b82f6 !important; font-weight: 700 !important; }
 
-/* 交替顏色 A：橘色 */
-.day-group-card.day-color-a {
-  border-left: 4px solid var(--orange) !important;
-}
-.day-group-card.day-color-a .tx-date {
-  color: var(--orange) !important;
-  font-weight: 700 !important;
-}
-/* 交替顏色 B：藍色 */
-.day-group-card.day-color-b {
-  border-left: 4px solid #3b82f6 !important;
-}
-.day-group-card.day-color-b .tx-date {
-  color: #3b82f6 !important;
-  font-weight: 700 !important;
-}
-
-/* 卡片內的單筆交易樣式 */
 .day-group-card .tx-row {
   border: none !important;
   border-bottom: 1px dashed var(--border) !important;
@@ -680,11 +677,8 @@ body.view-investment #viewMain { display: none; }
   border-radius: 0 !important;
   padding: 10px 12px !important;
 }
-.day-group-card .tx-row:last-child {
-  border-bottom: none !important;
-}
-.day-group-card .tx-row:hover {
-  background: var(--soft) !important;
+.day-group-card .tx-row:last-child { border-bottom: none !important; }
+.day-group-card .tx-row:hover { background: var(--soft) !important; }ackground: var(--soft) !important;
 }
   
 </style>
@@ -952,10 +946,11 @@ body.view-investment #viewMain { display: none; }
             </section>
 
             <section class="card" id="settlementCard" hidden>
-              <div class="card-head">
-                <h2>每人應付 / 應收</h2>
-                <span class="hint spacer">點擊成員查看明細</span>
-              </div>
+             <div class="card-head">
+              <h2>每人應付 / 應收</h2>
+              <span class="hint spacer">點擊成員查看明細</span>
+              <button type="button" class="btn sm btn-primary" id="btnOpenSettle" style="margin-left:8px;">🤝 一鍵清帳</button>
+             </div>
               <div class="settlement-list" id="settlementList"></div>
             </section>
 
@@ -963,6 +958,7 @@ body.view-investment #viewMain { display: none; }
               <div class="card-head">
                 <h2>📊 分帳總覽</h2>
                 <div class="spacer"></div>
+                <button type="button" class="btn sm btn-primary" id="btnOpenSettleMobile" style="margin-right: 8px;">🤝 一鍵清帳</button>
                 <button type="button" class="btn sm" id="btnShareSummary" title="分享截圖">📸 分享</button>
               </div>
               <div id="mobileSummaryBody"></div>
@@ -1284,6 +1280,28 @@ body.view-investment #viewMain { display: none; }
     </div>
   </div>
 
+<div class="modal-backdrop" id="settleModal" hidden>
+  <div class="modal modal-wide" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h2 id="settleTitle">🤝 一鍵清帳</h2>
+      <button type="button" class="icon-btn" id="btnCloseSettle" title="關閉">✕</button>
+    </div>
+    <div class="hint" style="margin-bottom:12px;">
+      選擇你想「合併」的幣種，並輸入匯率。系統會自動算出「最少轉帳次數」的還款建議。
+    </div>
+    
+    <div id="settleConfigArea"></div>
+    
+    <div class="modal-actions" style="margin-top:16px; border-top:none; padding-top:0;">
+      <div class="spacer"></div>
+      <button type="button" class="btn" id="btnShareSettleResult" style="display:none;">📸 分享結果</button>
+      <button type="button" class="btn btn-primary" id="btnCalculateSettle">開始計算</button>
+    </div>
+    
+    <div id="settleResultArea" style="margin-top:16px;"></div>
+  </div>
+</div>
+      
   <!-- 全域底部導航 -->
   <div id="globalBottomNav" class="mobile-nav">
     <div class="nav-item active" data-view="main">
@@ -2121,26 +2139,14 @@ function renderAccFilter(book){
 
 /* ================== 交易列表 ================== */
 function renderTx(book){
-  // ===== 年份過濾初始化 =====
   const years = getAvailableYears(book);
   if (currentYearFilter === undefined) {
     const saved = localStorage.getItem(YEAR_STORE_KEY);
-    if (saved === null) {
-      currentYearFilter = years.length > 0 ? years[0] : '';
-      if (years.length > 0) setYearFilter(currentYearFilter);
-    } else {
-      currentYearFilter = saved;
-    }
+    currentYearFilter = saved === null ? (years.length > 0 ? years[0] : '') : saved;
   }
-  if (years.length === 0) {
-    currentYearFilter = '';
-  } else if (currentYearFilter && !years.includes(currentYearFilter)) {
-    currentYearFilter = years[0];
-    setYearFilter(currentYearFilter);
-  }
+  if (years.length === 0) currentYearFilter = '';
   renderYearNav(book, years);
 
-  // ===== 篩選 =====
   const q = (searchInput.value || '').trim().toLowerCase();
   const accF = accFilter.value;
   let txs = getActiveTxs(book).slice().sort((a, b) => {
@@ -2152,15 +2158,11 @@ function renderTx(book){
   if(q) txs = txs.filter(t =>
     String(t.category || '').toLowerCase().includes(q) ||
     String(t.note || '').toLowerCase().includes(q) ||
-    String(t.origCurrency || '').toLowerCase().includes(q) ||
-    String(t.fromMember || '').toLowerCase().includes(q) ||
-    String(t.toMember || '').toLowerCase().includes(q) ||
-    String(t.payers ? t.payers.map(p=>p.name).join(',') : '').toLowerCase().includes(q) ||
-    String(t.memberName || '').toLowerCase().includes(q)
+    String(t.payers ? t.payers.map(p=>p.name).join(',') : '').toLowerCase().includes(q)
   );
   
   if(txs.length === 0){
-    txList.innerHTML = `<div class="empty">${book.txs.length ? '沒有符合條件的紀錄' : '還沒有任何紀錄，從上方「記一筆」開始吧'}</div>`;
+    txList.innerHTML = `<div class="empty">沒有紀錄</div>`;
     return;
   }
 
@@ -2171,14 +2173,8 @@ function renderTx(book){
     groups[key].push(t);
   });
   const monthKeys = Object.keys(groups).sort((a, b) => b.localeCompare(a));
-
-  const validKeys = new Set(monthKeys);
-  [...openMonths].forEach(k => { if (!validKeys.has(k)) openMonths.delete(k); });
-  if (!openMonthsInitialized && monthKeys.length > 0) { openMonthsInitialized = true; }
-
   const isFiltering = !!(q || accF);
   const accName = id => { const a = book.accounts.find(x => x.id === id); return a ? a.name : '（已刪除）'; };
-  currentFilteredTxsByMonth = groups;
 
   txList.innerHTML = monthKeys.map(ym => {
     const monthTxs = groups[ym];
@@ -2189,54 +2185,35 @@ function renderTx(book){
       else if (t.type === 'income') sumInc += Number(t.amount) || 0;
     });
     
-    let monthLabel;
-    if (ym === '0000-00') monthLabel = '未知月份';
-    else { const parts = ym.split('-'); monthLabel = `${parts[0]}年${parseInt(parts[1], 10)}月`; }
-    
+    let monthLabel = ym === '0000-00' ? '未知' : `${ym.split('-')[0]}年${parseInt(ym.split('-')[1], 10)}月`;
     const isOpen = isFiltering || openMonths.has(ym);
     let txRows = '';
     
     if (isOpen) {
       let currentDate = '';
       let dayGroupIndex = 0;
-      let isCardOpen = false; 
-
-      for (const t of monthTxs) {
-        // 處理系統訊息（加入/離開）
+      for (let i = 0; i < monthTxs.length; i++) {
+        const t = monthTxs[i];
         if (t.type === 'member_join' || t.type === 'member_leave') {
-          if (isCardOpen) {
-            txRows += '</div>'; // 關閉上一個卡片
-            currentDate = '';
-            dayGroupIndex++;
-            isCardOpen = false;
-          }
           txRows += renderTxRow(t, book, accName, false);
           continue;
         }
 
-        const d = (t.date || '').trim(); // 強制清除空格
-        // 換了一天，開新卡片
+        const d = (t.date || '').trim();
+        let isFirst = false;
         if (d !== currentDate) {
-          if (isCardOpen) {
-            txRows += '</div>'; // 關閉上一個
-            dayGroupIndex++;    // 天數 +1
+          if (currentDate !== '') {
+            txRows += '</div>'; // 關閉上一個卡片
+            dayGroupIndex++;
           }
           currentDate = d;
-          isCardOpen = true;
-          
-          // 判斷奇偶決定顏色
           const colorClass = (dayGroupIndex % 2 === 0) ? 'day-color-a' : 'day-color-b';
           txRows += `<div class="day-group-card ${colorClass}">`; 
-          
-          txRows += renderTxRow(t, book, accName, true); // 這天第一筆，顯示日期
-        } else {
-          txRows += renderTxRow(t, book, accName, false); // 同一天，隱藏日期
+          isFirst = true;
         }
+        txRows += renderTxRow(t, book, accName, isFirst);
       }
-      
-      if (isCardOpen) {
-        txRows += '</div>'; // 迴圈結束，關閉最後一個卡片
-      }
+      if (currentDate !== '') txRows += '</div>';
     }
     
     return `<details class="tx-month" data-ym="${ym}" ${isOpen ? 'open' : ''}>
@@ -2288,14 +2265,9 @@ function renderTxRow(t, book, accName, showDate = true){
     if(pending){
       cls = 'pending-amt';
       amtHtml = `<div><span class="pending-badge">待結算</span></div>`;
-      if(t.origCurrency && t.origAmount) amtHtml += `<div class="tx-amt-sub">原 ${fmt(t.origAmount)} ${esc(t.origCurrency)}</div>`;
     }else{
       cls = isIncome ? 'income' : 'expense';
       amtHtml = `<div>${sign}${fmt(amt)}</div>`;
-      if(t.origCurrency && t.origAmount){
-        const r = t.rate || (t.origAmount ? amt / t.origAmount : 0);
-        amtHtml += `<div class="tx-amt-sub">原 ${fmt(t.origAmount)} ${esc(t.origCurrency)} @ ${esc(fmtRate(r))}</div>`;
-      }
     }
   } else if (t.type === 'transfer' && book.type === 'travel' && t.fromMember && t.toMember) {
     cls = 'transfer'; title = '成員借貸';
@@ -2303,24 +2275,19 @@ function renderTxRow(t, book, accName, showDate = true){
     amtHtml = `<div>${fmt(amt)}</div>`;
   } else if (t.type === 'transfer') {
     cls = 'transfer'; title = '轉帳';
-    const fromAmt = amt;
-    const toAmt = Number(t.toAmount != null ? t.toAmount : t.amount) || 0;
-    const toCur = t.toCurrency || cur;
-    const rate = Number(t.rate) || (fromAmt ? toAmt / fromAmt : 0);
-    const sameCur = toCur === cur;
-    sub = `${accName(t.accountId)} → ${accName(t.toAccountId)}${t.note ? ' · ' + t.note : ''}`;
-    amtHtml = `<div>-${fmt(fromAmt)} ${esc(cur)}</div><div class="tx-amt-sub">+${fmt(toAmt)} ${esc(toCur)}${sameCur ? '' : ' · 匯率 ' + esc(fmtRate(rate))}</div>`;
+    sub = `${accName(t.accountId)} → ${accName(t.toAccountId)}`;
+    amtHtml = `<div>-${fmt(amt)} ${esc(cur)}</div>`;
   } else { return ''; }
 
   return `
-    <div class="tx-row ${pending ? 'is-pending' : ''}" data-tx-id="${t.id}" title="點擊空白處編輯">
+    <div class="tx-row ${pending ? 'is-pending' : ''}" data-tx-id="${t.id}">
       <div class="tx-date">${showDate ? esc(fmtDate(t.date)) : ''}</div>
       <div class="tx-main">
         <div class="tx-cat">${esc(title)}</div>
         <div class="tx-sub">${esc(sub)}</div>
       </div>
       <div class="tx-amt ${cls}">${amtHtml}</div>
-      <button type="button" class="icon-btn copy-btn" data-copy-tx="${t.id}" title="複製到今天">⧉</button>
+      <button type="button" class="icon-btn copy-btn" data-copy-tx="${t.id}" title="複製">⧉</button>
       <button type="button" class="icon-btn" data-del-tx="${t.id}" title="刪除">✕</button>
     </div>`;
 }
@@ -4236,8 +4203,14 @@ function updateCalcDisplay() {
 
 function safeEvalCalc(expr) {
   if (!expr) return null;
-  const cleaned = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+  let cleaned = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').trim();
+  
+  // 👇 【新增這行】自動去除結尾的懸空運算符，例如 "13+" 會變成 "13"
+  cleaned = cleaned.replace(/[+\-*/]+$/, '').trim();
+  
+  if (!cleaned) return null;
   if (!/^[\d+\-*/().\s]+$/.test(cleaned)) return null;
+  
   try {
     const v = Function('"use strict";return (' + cleaned + ')')();
     return (typeof v === 'number' && isFinite(v)) ? v : null;
@@ -4245,22 +4218,31 @@ function safeEvalCalc(expr) {
 }
 
 function handleCalcKey(key) {
-  if (key === 'C') { calcExpr = ''; }
-  else if (key === '←') { calcExpr = calcExpr.slice(0, -1); }
-  else if (key === '=') {
+  if (key === 'C') { 
+    calcExpr = ''; 
+  } else if (key === '←') { 
+    calcExpr = calcExpr.slice(0, -1); 
+  } else if (key === '=') {
     const v = safeEvalCalc(calcExpr);
     if (v !== null) calcExpr = String(Math.round(v * 1e6) / 1e6);
   } else if (key === 'ok') {
     if (calcTarget) {
+      // 👇 【核心修改】按下完成時，先自動計算結果
       const v = safeEvalCalc(calcExpr);
-      if (v !== null) calcTarget.value = String(Math.round(v * 1e6) / 1e6);
-      else if (!calcExpr.trim()) calcTarget.value = '';
+      if (v !== null) {
+        calcTarget.value = String(Math.round(v * 1e6) / 1e6);
+      } else if (!calcExpr.trim()) {
+        calcTarget.value = '';
+      }
+      // 觸發 input 事件，確保連動的匯率、總額等會自動更新
       calcTarget.dispatchEvent(new Event('input', { bubbles: true }));
       calcTarget.dispatchEvent(new Event('change', { bubbles: true }));
     }
     closeCalculator();
     return;
-  } else { calcExpr += key; }
+  } else { 
+    calcExpr += key; 
+  }
   updateCalcDisplay();
 }
 
@@ -5613,7 +5595,6 @@ if ('serviceWorker' in navigator) {
     }).catch(err => console.log('SW 註冊失敗:', err));
   });
 }
-
 /* 旅行帳本禁用投資視圖（捕獲階段攔截，早於原本的點擊處理） */
 document.addEventListener('click', e => {
   const item = e.target.closest('.nav-item[data-view]');
@@ -5623,8 +5604,8 @@ document.addEventListener('click', e => {
     e.stopPropagation();
     e.preventDefault();
   }
-}, true);   // ← 第三个参数 true 是关键：捕获阶段
-
+}, true);
+  
 document.addEventListener('click', e => {
   const tr = e.target.closest('tr[data-member][data-action]');
   if (!tr) return;
@@ -5634,6 +5615,166 @@ document.addEventListener('click', e => {
   if (action === 'spending')   openSpendingDetail(member);
   if (action === 'settlement') openSettlementDetail(member);
 });
+
+/* ================== 一鍵清帳核心邏輯 ================== */
+let currentSettleRates = {}; 
+
+function openSettleModal() {
+  const book = getBook();
+  if (!book || book.type !== 'travel') return;
+  
+  $('settleModal').hidden = false;
+  $('settleResultArea').innerHTML = '';
+  $('btnShareSettleResult').style.display = 'none'; 
+  
+  const { currencyBalances } = computeSettlement(book);
+  const currencies = Object.keys(currencyBalances).sort();
+  
+  if (currencies.length === 0) {
+    $('settleConfigArea').innerHTML = '<div class="settle-empty">目前沒有任何欠款紀錄</div>';
+    return;
+  }
+
+  const baseCur = currencies[0]; 
+  let html = `<div class="hint" style="margin-bottom:8px;">基準幣種：<b>${esc(baseCur)}</b>（其他幣種將按下方匯率轉換為 ${esc(baseCur)}）</div>`;
+  
+  currencies.forEach(cur => {
+    if (cur === baseCur) return;
+    const savedRate = currentSettleRates[cur] || '';
+    html += `
+      <div class="settle-merge-row" data-cur="${esc(cur)}">
+        <span style="font-weight:600; width:50px;">1 ${esc(cur)} =</span>
+        <input type="number" class="calc-input settle-rate" step="any" min="0" placeholder="匯率" value="${savedRate}">
+        <span style="font-weight:600;">${esc(baseCur)}</span>
+        <label style="display:flex; align-items:center; gap:4px; font-size:12px; margin-left:auto; cursor:pointer;">
+          <input type="checkbox" class="settle-include" ${savedRate ? 'checked' : ''}> 合併結算
+        </label>
+      </div>`;
+  });
+
+  $('settleConfigArea').innerHTML = html;
+  
+  document.querySelectorAll('.settle-rate').forEach(inp => {
+    inp.addEventListener('input', (e) => {
+      const row = e.target.closest('.settle-merge-row');
+      const cur = row.dataset.cur;
+      currentSettleRates[cur] = parseFloat(e.target.value) || 0;
+      row.querySelector('.settle-include').checked = currentSettleRates[cur] > 0;
+    });
+  });
+}
+
+function calculateSettlementPlan() {
+  const book = getBook();
+  if (!book) return;
+
+  const { currencyBalances } = computeSettlement(book);
+  const currencies = Object.keys(currencyBalances).sort();
+  if (currencies.length === 0) return;
+
+  const baseCur = currencies[0];
+  const netBalances = {}; 
+  const allMembers = new Set();
+  currencies.forEach(cur => Object.keys(currencyBalances[cur]).forEach(m => allMembers.add(m)));
+  allMembers.forEach(m => netBalances[m] = 0);
+
+  currencies.forEach(cur => {
+    let rate = 1;
+    if (cur !== baseCur) {
+      const row = document.querySelector(`.settle-merge-row[data-cur="${cur}"]`);
+      if (row && row.querySelector('.settle-include').checked) {
+        rate = parseFloat(row.querySelector('.settle-rate').value) || 0;
+      } else { rate = 0; }
+    }
+    if (rate === 0) return;
+    Object.keys(currencyBalances[cur]).forEach(m => {
+      netBalances[m] += (currencyBalances[cur][m] || 0) * rate;
+    });
+  });
+
+  let creditors = []; let debtors = [];   
+  Object.keys(netBalances).forEach(m => {
+    const b = round2(netBalances[m]);
+    if (b > 0.01) creditors.push({ name: m, amount: b });
+    else if (b < -0.01) debtors.push({ name: m, amount: Math.abs(b) });
+  });
+
+  const transfers = [];
+  creditors.sort((a, b) => b.amount - a.amount);
+  debtors.sort((a, b) => b.amount - a.amount);
+
+  let i = 0, j = 0;
+  while (i < debtors.length && j < creditors.length) {
+    const debtor = debtors[i]; const creditor = creditors[j];
+    const payAmount = Math.min(debtor.amount, creditor.amount);
+    if (payAmount > 0.01) {
+      transfers.push({ from: debtor.name, to: creditor.name, amount: round2(payAmount), currency: baseCur });
+    }
+    debtor.amount -= payAmount; creditor.amount -= payAmount;
+    if (debtor.amount < 0.01) i++; if (creditor.amount < 0.01) j++;
+  }
+
+  const resultArea = $('settleResultArea');
+  if (transfers.length === 0) {
+    resultArea.innerHTML = '<div class="settle-empty">🎉 大家已經兩清，或者尚未設定任何合併匯率！</div>';
+    $('btnShareSettleResult').style.display = 'none';
+    return;
+  }
+
+  let html = `<div class="summary-section-title" style="margin-top:16px;">💡 最佳還款建議（${esc(baseCur)} 結算）</div><div class="settle-result-list">`;
+  transfers.forEach(t => {
+    html += `
+      <div class="settle-result-card">
+        <div><span style="color:var(--red);">${esc(t.from)}</span><span class="arrow">還款給 ➔</span><span style="color:var(--green);">${esc(t.to)}</span></div>
+        <div class="amt">${fmt(t.amount)} ${esc(t.currency)}</div>
+      </div>`;
+  });
+  html += `</div>`;
+  resultArea.innerHTML = html;
+  $('btnShareSettleResult').style.display = 'inline-block';
+}
+
+// 截圖分享清帳結果
+async function shareSettleResult() {
+  const resultArea = $('settleResultArea');
+  if (!resultArea || resultArea.innerHTML.trim() === '') return;
+  const btn = $('btnShareSettleResult');
+  const origText = btn.textContent; btn.textContent = '生成中…'; btn.disabled = true;
+
+  const tempContainer = document.createElement('div');
+  tempContainer.style.cssText = `position: fixed; left: -9999px; top: 0; width: 400px; background: var(--card); color: var(--text); padding: 20px; box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; border-radius: 16px;`;
+
+  try {
+    tempContainer.innerHTML = `
+      <div style="text-align: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px dashed var(--border);">
+        <div style="font-size: 18px; font-weight: 700; color: var(--primary);">🤝 一鍵清帳結果</div>
+        <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">${esc(todayStr())}</div>
+      </div>${resultArea.innerHTML}`;
+    document.body.appendChild(tempContainer);
+    const canvas = await html2canvas(tempContainer, { backgroundColor: getComputedStyle(document.body).getPropertyValue('--card').trim() || '#fff', scale: Math.min(window.devicePixelRatio || 1, 3), useCORS: true, logging: false });
+    document.body.removeChild(tempContainer);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    
+    const file = new File([blob], `清帳結果_${todayStr()}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: '清帳結果', text: '還款建議！' });
+    } else {
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = `清帳結果_${todayStr()}.png`;
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    }
+  } catch (e) { console.error(e); } finally {
+    if (tempContainer.parentNode) document.body.removeChild(tempContainer);
+    btn.textContent = origText; btn.disabled = false;
+  }
+}
+
+// 綁定按鈕事件
+$('btnOpenSettle')?.addEventListener('click', openSettleModal);
+$('btnOpenSettleMobile')?.addEventListener('click', openSettleModal); 
+$('btnCloseSettle')?.addEventListener('click', () => $('settleModal').hidden = true);
+$('btnCalculateSettle')?.addEventListener('click', calculateSettlementPlan);
+$('btnShareSettleResult')?.addEventListener('click', shareSettleResult);
   
 </script>
 </body>
