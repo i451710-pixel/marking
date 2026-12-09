@@ -5714,59 +5714,89 @@ function calculateSettlementPlan() {
   const baseCurEl = document.getElementById('settleBaseCurSelect');
   const baseCur = baseCurEl ? baseCurEl.value : currencies[0];
   
-  const netBalances = {}; 
-  const allMembers = new Set();
-  currencies.forEach(cur => Object.keys(currencyBalances[cur]).forEach(m => allMembers.add(m)));
-  allMembers.forEach(m => netBalances[m] = 0);
+  // 1. 收集所有成員
+  const members = new Set();
+  currencies.forEach(cur => Object.keys(currencyBalances[cur]).forEach(m => members.add(m)));
+
+  // 2. 區分合併幣種與獨立幣種，並記錄匯率
+  const mergedCurs = [baseCur]; // 基準幣種本身一定參與合併
+  const separateCurs = [];      // 未勾選合併的獨立幣種
+  const rates = { [baseCur]: 1 };
 
   currencies.forEach(cur => {
-    let rate = 1;
-    if (cur !== baseCur) {
-      const row = document.querySelector(`.settle-merge-row[data-cur="${cur}"]`);
-      if (row && row.querySelector('.settle-include').checked) {
-        // 👇 這裡改成即時計算左邊與右邊的比值
-        const fromVal = parseFloat(row.querySelector('.settle-rate-from').value) || 1;
-        const toVal = parseFloat(row.querySelector('.settle-rate-to').value) || 0;
-        rate = toVal > 0 ? (toVal / fromVal) : 0;
-      } else { rate = 0; }
+    if (cur === baseCur) return;
+    const row = document.querySelector(`.settle-merge-row[data-cur="${cur}"]`);
+    if (row && row.querySelector('.settle-include').checked) {
+      const fromVal = parseFloat(row.querySelector('.settle-rate-from').value) || 1;
+      const toVal = parseFloat(row.querySelector('.settle-rate-to').value) || 0;
+      const rate = toVal > 0 ? (toVal / fromVal) : 0;
+      if (rate > 0) {
+        mergedCurs.push(cur);
+        rates[cur] = rate;
+      } else {
+        separateCurs.push(cur); // 雖然勾了但沒填匯率，視為獨立
+      }
+    } else {
+      separateCurs.push(cur); // 未勾選，視為獨立
     }
-    if (rate === 0) return;
+  });
+
+  // 3. 輔助函數：計算單一幣種的最少轉帳建議
+  const getMinTransfers = (balances, currency) => {
+    const transfers = [];
+    let creditors = [], debtors = [];
+    Object.keys(balances).forEach(m => {
+      const b = round2(balances[m]);
+      if (b > 0.01) creditors.push({ name: m, amount: b });
+      else if (b < -0.01) debtors.push({ name: m, amount: Math.abs(b) });
+    });
+    creditors.sort((a, b) => b.amount - a.amount);
+    debtors.sort((a, b) => b.amount - a.amount);
+    let i = 0, j = 0;
+    while (i < debtors.length && j < creditors.length) {
+      const debtor = debtors[i]; const creditor = creditors[j];
+      const payAmount = Math.min(debtor.amount, creditor.amount);
+      if (payAmount > 0.01) {
+        transfers.push({ from: debtor.name, to: creditor.name, amount: round2(payAmount), currency });
+      }
+      debtor.amount -= payAmount; creditor.amount -= payAmount;
+      if (debtor.amount < 0.01) i++; if (creditor.amount < 0.01) j++;
+    }
+    return transfers;
+  };
+
+  let allTransfers = [];
+
+  // 4. 計算已合併幣種的總淨額，並產生建議
+  const netBalances = {};
+  members.forEach(m => netBalances[m] = 0);
+  mergedCurs.forEach(cur => {
     Object.keys(currencyBalances[cur]).forEach(m => {
-      netBalances[m] += (currencyBalances[cur][m] || 0) * rate;
+      netBalances[m] += (currencyBalances[cur][m] || 0) * rates[cur];
     });
   });
+  allTransfers.push(...getMinTransfers(netBalances, baseCur));
 
-  let creditors = []; let debtors = [];   
-  Object.keys(netBalances).forEach(m => {
-    const b = round2(netBalances[m]);
-    if (b > 0.01) creditors.push({ name: m, amount: b });
-    else if (b < -0.01) debtors.push({ name: m, amount: Math.abs(b) });
+  // 5. 計算獨立幣種的淨額，並產生建議
+  separateCurs.forEach(cur => {
+    const curBalances = {};
+    members.forEach(m => curBalances[m] = currencyBalances[cur]?.[m] || 0);
+    allTransfers.push(...getMinTransfers(curBalances, cur));
   });
 
-  const transfers = [];
-  creditors.sort((a, b) => b.amount - a.amount);
-  debtors.sort((a, b) => b.amount - a.amount);
-
-  let i = 0, j = 0;
-  while (i < debtors.length && j < creditors.length) {
-    const debtor = debtors[i]; const creditor = creditors[j];
-    const payAmount = Math.min(debtor.amount, creditor.amount);
-    if (payAmount > 0.01) {
-      transfers.push({ from: debtor.name, to: creditor.name, amount: round2(payAmount), currency: baseCur });
-    }
-    debtor.amount -= payAmount; creditor.amount -= payAmount;
-    if (debtor.amount < 0.01) i++; if (creditor.amount < 0.01) j++;
-  }
-
+  // 6. 渲染還款建議
   const resultArea = $('settleResultArea');
-  if (transfers.length === 0) {
-    resultArea.innerHTML = '<div class="settle-empty">🎉 大家已經兩清，或者尚未設定任何合併匯率！</div>';
+  let html = '';
+  
+  if (allTransfers.length === 0) {
+    html = '<div class="settle-empty">🎉 大家已經兩清，或者尚未設定任何合併匯率！</div>';
     $('btnShareSettleResult').style.display = 'none';
+    resultArea.innerHTML = html;
     return;
   }
 
-  let html = `<div class="summary-section-title" style="margin-top:16px;">💡 最佳還款建議（以 ${esc(baseCur)} 結算）</div><div class="settle-result-list">`;
-  transfers.forEach(t => {
+  html = `<div class="summary-section-title" style="margin-top:16px;">💡 最佳還款建議</div><div class="settle-result-list">`;
+  allTransfers.forEach(t => {
     html += `
       <div class="settle-result-card">
         <div><span style="color:var(--red);">${esc(t.from)}</span><span class="arrow">還款給 ➔</span><span style="color:var(--green);">${esc(t.to)}</span></div>
@@ -5774,8 +5804,58 @@ function calculateSettlementPlan() {
       </div>`;
   });
   html += `</div>`;
-  resultArea.innerHTML = html;
   $('btnShareSettleResult').style.display = 'inline-block';
+
+  // 7. 渲染「換算明細表」（只顯示有參與合併的幣種）
+  const activeMembers = Array.from(members).filter(m => {
+    let hasBalance = false;
+    Object.keys(currencyBalances).forEach(cur => {
+      if (Math.abs(currencyBalances[cur][m] || 0) > 0.01) hasBalance = true;
+    });
+    return hasBalance;
+  });
+
+  if (activeMembers.length > 0) {
+    html += `<div class="summary-section-title" style="margin-top:24px; font-size:13px; color:var(--text);">📊 換算明細（${esc(baseCur)} 換算）</div>`;
+    html += `<div class="table-responsive"><table class="split-table" style="font-size:12px; width:100%;">
+      <thead><tr><th style="text-align:left;">成員</th>`;
+      
+    // 動態生成表頭
+    mergedCurs.forEach(cur => {
+      if (cur !== baseCur) {
+        html += `<th>${esc(cur)}</th><th>換算${esc(baseCur)}</th>`;
+      }
+    });
+    html += `<th>原${esc(baseCur)}</th><th>總${esc(baseCur)}</th></tr></thead><tbody>`;
+      
+    activeMembers.sort().forEach(m => {
+      html += `<tr><td style="text-align:left; font-weight:600;">${esc(m)}</td>`;
+      let totalNet = 0;
+      
+      // 輸出非基準幣種的原始值與換算值
+      mergedCurs.forEach(cur => {
+        let bal = currencyBalances[cur]?.[m] || 0;
+        if (cur === baseCur) return;
+        
+        const converted = bal * rates[cur];
+        totalNet += converted;
+        
+        html += `<td style="color:${bal > 0 ? 'var(--green)' : (bal < 0 ? 'var(--red)' : 'var(--muted)')};">${bal > 0 ? '+' : ''}${fmt(bal)}</td>`;
+        html += `<td style="color:${converted > 0 ? 'var(--green)' : (converted < 0 ? 'var(--red)' : 'var(--muted)')};">${converted > 0 ? '+' : ''}${fmt(converted)}</td>`;
+      });
+      
+      // 輸出基準幣種的原始值，並計算最終總額
+      const baseBal = currencyBalances[baseCur]?.[m] || 0;
+      totalNet += baseBal;
+      
+      html += `<td style="color:${baseBal > 0 ? 'var(--green)' : (baseBal < 0 ? 'var(--red)' : 'var(--muted)')};">${baseBal > 0 ? '+' : ''}${fmt(baseBal)}</td>`;
+      html += `<td style="font-weight:bold; color:${totalNet > 0 ? 'var(--green)' : (totalNet < 0 ? 'var(--red)' : 'var(--muted)')};">${totalNet > 0 ? '+' : ''}${fmt(totalNet)}</td>`;
+      html += `</tr>`;
+    });
+    html += `</tbody></table></div>`;
+  }
+
+  resultArea.innerHTML = html;
 }
 
 // 截圖分享清帳結果
