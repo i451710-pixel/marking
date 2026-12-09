@@ -3355,7 +3355,8 @@ function renderManageModal(){
     </section>
 
     <div class="modal-actions">
-      <button id="btnExport" class="btn">⬇ 匯出</button>
+      <button id="btnExportCurrent" class="btn">⬇ 匯出當前帳簿</button>
+      <button id="btnExportAll" class="btn">⬇ 匯出全部</button>
       <button id="btnImport" class="btn">⬆ 匯入</button>
       <input type="file" id="importFile" accept="application/json" hidden>
     </div>
@@ -3464,7 +3465,8 @@ function renderManageModal(){
   $('fsLabel').textContent = getFontScale() + '%';
   fsRange.addEventListener('input', e => applyFontScale(e.target.value));
 
-  $('btnExport').addEventListener('click', exportData);
+  $('btnExportCurrent')?.addEventListener('click', () => exportData(false));
+  $('btnExportAll')?.addEventListener('click', () => exportData(true));
   $('btnImport').addEventListener('click', () => $('importFile').click());
   $('importFile').addEventListener('change', importFileHandler);
 
@@ -4152,12 +4154,36 @@ function removeFixedExpense(id) {
 }
 
 /* ================== 匯出 / 匯入 ================== */
-function exportData(){
-  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+function exportData(exportAll = false) {
+  let dataToExport;
+  let filename = '';
+
+  if (exportAll) {
+    // 匯出全部帳簿
+    dataToExport = state;
+    filename = `全部帳簿-${todayStr()}.json`;
+  } else {
+    // 只匯出當前帳簿
+    const book = getBook();
+    if (!book) return;
+    
+    // 構建只包含這本帳簿的物件結構，保持與完整備份相容
+    dataToExport = {
+      books: [JSON.parse(JSON.stringify(book))], 
+      currentBookId: book.id,
+      _updatedAt: Date.now()
+    };
+    
+    // 檔名帶上帳簿名稱
+    const safeName = (book.name || '帳簿').replace(/[^\w\u4e00-\u9fff-]/g, '_');
+    filename = `${safeName}-${todayStr()}.json`;
+  }
+
+  const blob = new Blob([JSON.stringify(dataToExport, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `ledger-${todayStr()}.json`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -4172,19 +4198,45 @@ function importFileHandler(e){
     try{
       const data = JSON.parse(reader.result);
       if(!data || !Array.isArray(data.books) || data.books.length === 0) throw new Error('檔案格式不正確');
-      if(!confirm('匯入將會覆蓋目前所有資料，確定要繼續嗎？')) return;
-      state = data;
-      if(!state.currentBookId || !state.books.some(b => b.id === state.currentBookId)) state.currentBookId = state.books[0].id;
-      init();
-      searchInput.value = '';
-      accFilter.value = '';
-      fAccount.value = '';
-      transferOrder = [];
-      chartInitialized = false;
-      openMonths = new Set();
-      openMonthsInitialized = false;
-      refreshAll();
-      alert('匯入完成');
+      
+      // 判斷是單一帳簿還是完整備份
+      if (data.books.length === 1) {
+        // 單一帳簿合併邏輯
+        const importedBook = data.books[0];
+        if (!confirm(`這是一個單一帳簿檔案「${importedBook.name || '未命名'}」。\n\n點擊「確定」：將它加入現有帳簿列表中（不會覆蓋原有資料）。\n點擊「取消」：放棄匯入。`)) return;
+        
+        // 重新生成 ID 避免與現有帳簿衝突
+        importedBook.id = uid();
+        if (importedBook.txs) {
+          importedBook.txs.forEach(t => { t.id = uid(); });
+        }
+        state.books.push(importedBook);
+        state.currentBookId = importedBook.id;
+        saveState();
+        init();
+        searchInput.value = '';
+        accFilter.value = '';
+        chartInitialized = false;
+        openMonths = new Set();
+        openMonthsInitialized = false;
+        refreshAll();
+        alert('帳簿已成功合併匯入！');
+      } else {
+        // 完整備份覆蓋邏輯（原本的邏輯）
+        if (!confirm('匯入包含多個帳簿，將會覆蓋目前所有資料，確定要繼續嗎？')) return;
+        state = data;
+        if(!state.currentBookId || !state.books.some(b => b.id === state.currentBookId)) state.currentBookId = state.books[0].id;
+        init();
+        searchInput.value = '';
+        accFilter.value = '';
+        fAccount.value = '';
+        transferOrder = [];
+        chartInitialized = false;
+        openMonths = new Set();
+        openMonthsInitialized = false;
+        refreshAll();
+        alert('全部帳簿匯入完成');
+      }
     }catch(err){ alert('匯入失敗：' + err.message); }
   };
   reader.readAsText(file);
