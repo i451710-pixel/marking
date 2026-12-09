@@ -5634,7 +5634,7 @@ function openSettleModal() {
     $('settleConfigArea').innerHTML = '<div class="settle-empty">目前沒有任何欠款紀錄</div>';
     return;
   }
-  // 預設基準幣種：如果有記錄上次選的，就用上次的，否則用第一個
+
   let currentBaseCur = window.lastBaseCur || currencies[0];
   if (!currencies.includes(currentBaseCur)) currentBaseCur = currencies[0];
 
@@ -5649,17 +5649,20 @@ function openSettleModal() {
   `;
   $('settleConfigArea').innerHTML = html;
 
-  // 渲染匯率輸入框的輔助函數
   const renderRateRows = (baseCur) => {
     let rowsHtml = '';
     currencies.forEach(cur => {
       if (cur === baseCur) return;
-      // 嘗試讀取之前輸入過的匯率
-      const savedRate = currentSettleRates[cur] || '';
+      
+      const savedRate = currentSettleRates[cur] || ''; 
+      // 為了顯示好看，如果之前有存匯率，且不是 1，我們預設左邊是 1，右邊顯示匯率
+      const displayRate = savedRate ? savedRate : '';
+      
       rowsHtml += `
         <div class="settle-merge-row" data-cur="${esc(cur)}">
-          <span style="font-weight:600; width:50px;">1 ${esc(cur)} =</span>
-          <input type="number" class="calc-input settle-rate" step="any" min="0" placeholder="匯率" value="${savedRate}">
+          <input type="number" class="calc-input settle-rate-from" step="any" min="0" value="1" style="flex:0 0 60px; text-align:center; padding:4px;">
+          <span style="font-weight:600;">${esc(cur)} =</span>
+          <input type="number" class="calc-input settle-rate-to" step="any" min="0" placeholder="金額" value="${displayRate}" style="flex:1; text-align:center; padding:4px;">
           <span style="font-weight:600;">${esc(baseCur)}</span>
           <label style="display:flex; align-items:center; gap:4px; font-size:12px; margin-left:auto; cursor:pointer;">
             <input type="checkbox" class="settle-include" ${savedRate ? 'checked' : ''}> 合併結算
@@ -5668,25 +5671,35 @@ function openSettleModal() {
     });
     
     $('settleRateRows').innerHTML = rowsHtml || '<div class="hint" style="padding:10px 0; text-align:center;">無其他幣種，直接進行結算</div>';
-        // 綁定輸入事件
-    document.querySelectorAll('.settle-rate').forEach(inp => {
+    
+    // 綁定輸入事件
+    document.querySelectorAll('.settle-rate-to').forEach(inp => {
       inp.addEventListener('input', (e) => {
         const row = e.target.closest('.settle-merge-row');
         const cur = row.dataset.cur;
-        currentSettleRates[cur] = parseFloat(e.target.value) || 0;
-        row.querySelector('.settle-include').checked = currentSettleRates[cur] > 0;
+        const fromVal = parseFloat(row.querySelector('.settle-rate-from').value) || 1;
+        const toVal = parseFloat(e.target.value) || 0;
+        
+        // 存入的永遠是 1 比多少的匯率 (toVal / fromVal)
+        if (toVal > 0 && fromVal > 0) {
+          currentSettleRates[cur] = toVal / fromVal;
+          row.querySelector('.settle-include').checked = true;
+        } else {
+          currentSettleRates[cur] = 0;
+          row.querySelector('.settle-include').checked = false;
+        }
       });
     });
   };
-  // 初始渲染匯率框
+
   renderRateRows(currentBaseCur);
-  // 監聽下拉選單切換
+
   $('settleBaseCurSelect').addEventListener('change', (e) => {
     const newBase = e.target.value;
-    window.lastBaseCur = newBase; // 記住使用者的選擇
-    $('settleResultArea').innerHTML = ''; // 清空舊結果
+    window.lastBaseCur = newBase;
+    $('settleResultArea').innerHTML = '';
     $('btnShareSettleResult').style.display = 'none';
-    renderRateRows(newBase); // 重新渲染
+    renderRateRows(newBase);
   });
 }
 
@@ -5698,7 +5711,6 @@ function calculateSettlementPlan() {
   const currencies = Object.keys(currencyBalances).sort();
   if (currencies.length === 0) return;
 
-  // 👇 從下拉選單獲取當前的基準幣種
   const baseCurEl = document.getElementById('settleBaseCurSelect');
   const baseCur = baseCurEl ? baseCurEl.value : currencies[0];
   
@@ -5712,7 +5724,10 @@ function calculateSettlementPlan() {
     if (cur !== baseCur) {
       const row = document.querySelector(`.settle-merge-row[data-cur="${cur}"]`);
       if (row && row.querySelector('.settle-include').checked) {
-        rate = parseFloat(row.querySelector('.settle-rate').value) || 0;
+        // 👇 這裡改成即時計算左邊與右邊的比值
+        const fromVal = parseFloat(row.querySelector('.settle-rate-from').value) || 1;
+        const toVal = parseFloat(row.querySelector('.settle-rate-to').value) || 0;
+        rate = toVal > 0 ? (toVal / fromVal) : 0;
       } else { rate = 0; }
     }
     if (rate === 0) return;
