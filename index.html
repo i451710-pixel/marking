@@ -2215,7 +2215,6 @@ function renderTx(book){
       }
       if (currentDate !== '') txRows += '</div>';
     }
-    
     return `<details class="tx-month" data-ym="${ym}" ${isOpen ? 'open' : ''}>
       <summary>
         <span class="tx-month-label">${monthLabel}</span>
@@ -2227,7 +2226,7 @@ function renderTx(book){
       </summary>
       <div class="tx-month-body">${txRows}</div>
     </details>`;
-      }).join('');
+  }).join('');
   txList.querySelectorAll('.tx-month').forEach(details => {
     details.addEventListener('toggle', (e) => {
       const ym = e.target.dataset.ym;
