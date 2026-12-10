@@ -5696,7 +5696,9 @@ function openSettleModal() {
   $('btnShareSettleResult').style.display = 'none'; 
   
   const { currencyBalances } = computeSettlement(book);
-  const currencies = Object.keys(currencyBalances).sort();
+  const allBookCurrencies = book.currencies || [];
+  const activeCurrencies = Object.keys(currencyBalances);
+  const currencies = Array.from(new Set([...allBookCurrencies, ...activeCurrencies])).sort();
   
   if (currencies.length === 0) {
     $('settleConfigArea').innerHTML = '<div class="settle-empty">目前沒有任何欠款紀錄</div>';
