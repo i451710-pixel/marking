@@ -680,6 +680,28 @@ body.view-investment #viewMain { display: none; }
 .day-group-card .tx-row:last-child { border-bottom: none !important; }
 .day-group-card .tx-row:hover { background: var(--soft) !important; }ackground: var(--soft) !important;
 }
+/* ===== 待結算高亮提示 ===== */
+.tx-month.has-pending > summary {
+  background: rgba(245, 158, 11, 0.08); /* 淡淡的黃色底色 */
+  border-left: 3px solid var(--gold);
+  border-radius: 8px;
+}
+.pending-indicator {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--gold);
+  color: #fff;
+  padding: 1px 6px;
+  border-radius: 4px;
+  animation: pulseGold 2s infinite;
+  margin-right: 4px;
+}
+@keyframes pulseGold {
+  0% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
+}
   
 </style>
 </head>
@@ -2178,25 +2200,59 @@ function renderTx(book){
 
   currentFilteredTxsByMonth = groups;
 
-  txList.innerHTML = monthKeys.map(ym => {
+    txList.innerHTML = monthKeys.map(ym => {
     const monthTxs = groups[ym];
     let sumExp = 0, sumInc = 0;
+    let hasPending = false; // 👈 新增：判斷是否有待結算
+
     monthTxs.forEach(t => {
-      if (t.pending) return;
+      if (t.pending) {
+        hasPending = true; // 👈 只要有一筆，就亮起提示
+        return;
+      }
       if (t.type === 'expense') sumExp += Number(t.amount) || 0;
       else if (t.type === 'income') sumInc += Number(t.amount) || 0;
     });
-
-    const monthLabel = ym === '0000-00'
-      ? '未知'
-      : `${ym.split('-')[0]}年${parseInt(ym.split('-')[1], 10)}月`;
+    
+    let monthLabel = ym === '0000-00' ? '未知' : `${ym.split('-')[0]}年${parseInt(ym.split('-')[1], 10)}月`;
     const isOpen = isFiltering || openMonths.has(ym);
-    const txRows = isOpen ? buildMonthRowsHtml(monthTxs, book, accName) : '';
+    let txRows = '';
+    
+    // 每日分組卡片渲染邏輯
+    if (isOpen) {
+      let currentDate = '';
+      let dayGroupIndex = 0;
+      for (let i = 0; i < monthTxs.length; i++) {
+        const t = monthTxs[i];
+        if (t.type === 'member_join' || t.type === 'member_leave') {
+          txRows += renderTxRow(t, book, accName, false);
+          continue;
+        }
 
-    return `<details class="tx-month" data-ym="${esc(ym)}" ${isOpen ? 'open' : ''}>
+        const d = (t.date || '').trim();
+        let isFirst = false;
+        
+        if (d !== currentDate) {
+          if (currentDate !== '') {
+            txRows += '</div>'; // 關閉上一個卡片
+            dayGroupIndex++;
+          }
+          currentDate = d;
+          const colorClass = (dayGroupIndex % 2 === 0) ? 'day-color-a' : 'day-color-b';
+          txRows += `<div class="day-group-card ${colorClass}">`; 
+          isFirst = true;
+        }
+        txRows += renderTxRow(t, book, accName, isFirst);
+      }
+      if (currentDate !== '') txRows += '</div>'; // 關閉最後一個卡片
+    }
+    
+    // 👇 回傳 HTML，包含待結算的高亮 class 與標籤
+    return `<details class="tx-month ${hasPending ? 'has-pending' : ''}" data-ym="${ym}" ${isOpen ? 'open' : ''}>
       <summary>
-        <span class="tx-month-label">${esc(monthLabel)}</span>
+        <span class="tx-month-label">${monthLabel}</span>
         <span class="tx-month-meta">
+          ${hasPending ? `<span class="pending-indicator">待結算</span>` : ''}
           <span class="tx-month-count">${monthTxs.length} 筆</span>
           ${sumExp > 0 ? `<span class="tx-month-exp">-${fmt(sumExp)}</span>` : ''}
           ${sumInc > 0 ? `<span class="tx-month-inc">+${fmt(sumInc)}</span>` : ''}
