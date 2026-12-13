@@ -103,31 +103,6 @@ main{ display:flex; flex-wrap:wrap; align-items:flex-start; gap:16px; }
 .card-head .spacer{margin-left:auto}
 .hint{font-size:12px; color:var(--muted)}
 
-/* ===== 統計主卡 ===== */
-.stat-hero{
-  position:relative; overflow:hidden; border-radius:14px; padding:15px 16px 13px;
-  background:linear-gradient(150deg,#0E7A6B 0%, #0C6C5F 55%, #0B5F55 100%);
-  color:#fff; margin-bottom:14px;
-}
-.stat-hero .sh-top{display:flex; align-items:flex-start; gap:14px}
-.stat-hero .sh-label{font-size:11px; font-weight:700; letter-spacing:.07em; color:rgba(255,255,255,.74)}
-.stat-hero .sh-amt{font-size:29px; font-weight:800; letter-spacing:-.03em; line-height:1.15; margin-top:3px}
-.stat-hero .sh-amt small{font-size:12.5px; font-weight:700; opacity:.82; margin-right:5px; letter-spacing:0}
-.stat-hero .sh-delta{
-  display:inline-flex; align-items:center; gap:3px; margin-top:8px; font-size:11px; font-weight:700;
-  background:rgba(255,255,255,.16); padding:2px 8px; border-radius:6px; color:#EAFBF7;
-}
-.stat-hero .sh-delta.up{background:rgba(255,255,255,.16)}
-.stat-hero .sh-spark{margin-left:auto; display:flex; align-items:flex-end; gap:3px; height:50px; flex:0 0 auto}
-.stat-hero .sh-spark i{width:9px; border-radius:3px; background:rgba(255,255,255,.26); display:block}
-.stat-hero .sh-spark i.cur{background:#fff}
-.stat-hero .sh-sub{
-  display:flex; gap:22px; margin-top:13px; padding-top:11px;
-  border-top:1px solid rgba(255,255,255,.16); font-size:11px; color:rgba(255,255,255,.72);
-}
-.stat-hero .sh-sub span{display:block; font-weight:600}
-.stat-hero .sh-sub b{font-size:14px; font-weight:800; color:#fff; letter-spacing:-.01em}
-.stat-hero .sh-empty{font-size:12px; color:rgba(255,255,255,.75); margin-top:4px}
 
 /* ===== 按鈕 / 輸入 ===== */
 .btn{
@@ -213,7 +188,7 @@ input:disabled,input[readonly]{opacity:.7; cursor:default; background:var(--soft
 .rate-item{ display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:6px 0; border-bottom:1px dashed var(--border); }
 .rate-item:last-child { border-bottom:none; padding-bottom:0; }
 .rate-item span { white-space:nowrap; }
-.acc-row{ display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid #F0F4F2; }
+.acc-row{ display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--border); }
 .acc-row:last-child{border-bottom:none}
 .acc-row.is-default{background:linear-gradient(90deg, rgba(217,154,43,.08), transparent 70%); border-radius:10px; padding-left:8px; padding-right:8px;}
 .acc-name{flex:1; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -223,7 +198,7 @@ input:disabled,input[readonly]{opacity:.7; cursor:default; background:var(--soft
 .star-btn{color:#C3CFCB}
 .star-btn.active{color:var(--gold)}
 .star-btn:hover{color:var(--gold)}
-.acc-add{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px solid #F0F4F2}
+.acc-add{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px solid var(--border)}
 .acc-add input{flex:1 1 100px}
 .acc-add select{flex:0 1 90px}
 
@@ -248,19 +223,22 @@ input:disabled,input[readonly]{opacity:.7; cursor:default; background:var(--soft
 /* ===== 交易列表 ===== */
 .tx-list{margin:0 -4px; flex:1; overflow-y:auto;}
 .tx-row{
-  display:grid; grid-template-columns:46px 1fr auto 26px 26px; gap:9px;
-  align-items:center; padding:10px 6px; border-bottom:1px solid #F2F5F4;
+  display:grid; grid-template-columns:46px minmax(0,1fr) auto 26px 26px;
+  grid-template-areas:"date cat amt copy del" "date sub sub sub sub";
+  gap:2px 9px; align-items:start; padding:10px 6px; border-bottom:1px solid var(--border);
   cursor:pointer; border-radius:10px;
 }
 .tx-row[data-tx-id]:hover{ background:var(--soft); }
 .tx-row.sys-notice{ cursor:default; }
 .tx-row:last-child{border-bottom:none}
 .tx-row.is-pending{background:rgba(217,154,43,.08); border-radius:10px;}
-.tx-date{font-size:11.5px; color:#93A19C; font-weight:600; font-variant-numeric:tabular-nums}
-.tx-main{min-width:0}
-.tx-cat{font-weight:700; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:flex; align-items:center; gap:6px}
+.tx-date{grid-area:date; align-self:center; font-size:11.5px; color:var(--muted); font-weight:600; font-variant-numeric:tabular-nums}
+.tx-cat{grid-area:cat; min-width:0; font-weight:700; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:flex; align-items:center; gap:6px}
 .cat-dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:0 0 auto}
-.tx-sub{font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:1px}
+.tx-sub{grid-area:sub; font-size:11.5px; color:var(--muted); white-space:normal; overflow:hidden; word-break:break-word; margin-top:1px; line-height:1.4}
+.tx-amt{grid-area:amt; align-self:center;}
+.tx-row [data-copy-tx]{grid-area:copy}
+.tx-row [data-del-tx]{grid-area:del}
 .tx-amt{
   font-variant-numeric:tabular-nums; font-weight:800; white-space:nowrap; text-align:right; font-size:13px;
   display:flex; flex-direction:column; align-items:flex-end; gap:1px;
@@ -280,7 +258,7 @@ input:disabled,input[readonly]{opacity:.7; cursor:default; background:var(--soft
 .empty{color:var(--muted); text-align:center; padding:30px 0; font-size:13px}
 
 /* ===== 月份手風琴 ===== */
-.tx-month { border-bottom:1px solid #F0F4F2; padding:0; }
+.tx-month { border-bottom:1px solid var(--border); padding:0; }
 .tx-month:last-child { border-bottom:none; }
 .tx-month > summary {
   list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between;
@@ -309,7 +287,7 @@ input:disabled,input[readonly]{opacity:.7; cursor:default; background:var(--soft
 }
 .day-group-card + .day-group-card { border-top:1px solid #EDF1EF; }
 .day-group-card.day-color-a, .day-group-card.day-color-b { border-left:none; }
-.day-group-card.day-color-a .tx-date, .day-group-card.day-color-b .tx-date { color:#93A19C; font-weight:600; }
+.day-group-card.day-color-a .tx-date, .day-group-card.day-color-b .tx-date { color:var(--muted); font-weight:600; }
 .day-group-card .tx-row { border-bottom:none; margin:0; border-radius:0; padding:9px 8px; }
 .day-group-card .tx-row:last-child { border-bottom:none; }
 .day-group-card .tx-row:hover { background:var(--soft); }
@@ -350,7 +328,7 @@ input:disabled,input[readonly]{opacity:.7; cursor:default; background:var(--soft
 }
 .mobile-nav .nav-item {
   display:flex; flex-direction:column; align-items:center; gap:1px;
-  color:#93A19C; font-size:12px; font-weight:600; cursor:pointer;
+  color:var(--muted); font-size:12px; font-weight:600; cursor:pointer;
   padding:5px 20px; transition:color .15s; position:relative;
 }
 .mobile-nav .nav-item.active { color:var(--primary); font-weight:700; }
@@ -428,10 +406,6 @@ body.view-investment #viewMain { display:none; }
   .col-left, .col-right{ flex:1 1 100%; width:100%; min-width:0; }
   .card{padding:14px; border-radius:14px}
   .card-head{margin-bottom:12px}
-  .stat-hero{padding:14px 14px 12px; border-radius:13px}
-  .stat-hero .sh-amt{font-size:26px}
-  .stat-hero .sh-spark{display:none}
-  .stat-hero .sh-sub{gap:16px}
   .charts-grid{ grid-template-columns:1fr; }
   .chart-container{ height:240px; }
   .form-row .field{ flex:1 1 100%; }
@@ -439,7 +413,6 @@ body.view-investment #viewMain { display:none; }
     grid-template-columns:44px minmax(0,1fr) auto 22px 24px;
     gap:6px; padding:10px 2px; align-items:start;
   }
-  .tx-main { min-width:0; }
   .tx-amt { padding-top:1px; font-size:12.5px }
   .tx-amt-sub { white-space:normal; word-break:break-all; text-align:right; font-size:10px; line-height:1.2; color:var(--muted); font-weight:500 }
   .tx-date { padding-top:2px; font-size:11px }
@@ -501,7 +474,7 @@ body.view-investment #viewMain { display:none; }
 @keyframes calcSlideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
 .calc-header {
   display:flex; justify-content:space-between; align-items:center;
-  padding:4px 8px 10px; border-bottom:1px solid #F0F4F2; margin-bottom:10px; gap:10px;
+  padding:4px 8px 10px; border-bottom:1px solid var(--border); margin-bottom:10px; gap:10px;
 }
 .calc-title { font-weight:700; font-size:13.5px; flex:0 0 auto; }
 .calc-expr {
@@ -525,11 +498,11 @@ body.view-investment #viewMain { display:none; }
 .budget-mode-toggle { display:flex; gap:4px; }
 .budget-mode-btn { padding:4px 10px; font-size:11.5px; border:1px solid var(--border); background:var(--card); border-radius:7px; cursor:pointer; color:var(--text); font-family:inherit; transition:background .15s; }
 .budget-mode-btn.active { background:var(--primary); color:var(--on-primary); border-color:var(--primary); font-weight:700; }
-.budget-nav { display:flex; align-items:center; gap:8px; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid #F0F4F2; flex-wrap:wrap; }
+.budget-nav { display:flex; align-items:center; gap:8px; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
 #budgetNavLabel { font-size:12.5px; font-weight:700; min-width:100px; text-align:center; font-variant-numeric:tabular-nums; color:var(--text); }
 #budgetJumpSelect { font-size:11.5px; padding:4px 8px; border-radius:7px; margin-left:auto; }
 #btnBudgetPrev:disabled, #btnBudgetNext:disabled { opacity:.3; cursor:default; pointer-events:none; }
-.budget-item { display:flex; flex-direction:column; gap:6px; padding:11px 0; border-bottom:1px solid #F2F5F4; }
+.budget-item { display:flex; flex-direction:column; gap:6px; padding:11px 0; border-bottom:1px solid var(--border); }
 .budget-item:last-child { border-bottom:none; padding-bottom:0; }
 .budget-item-name { font-size:12.5px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:6px }
 .budget-item-nums-row { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums; flex-wrap:wrap; }
@@ -583,20 +556,20 @@ body.view-investment #viewMain { display:none; }
   #memberSpendCard, #settlementCard { display:none !important; }
   #mobileSummaryCard { display:block; }
 }
-.summary-book-header { text-align:center; padding:8px 0 14px; border-bottom:1px solid #F0F4F2; margin-bottom:14px; }
+.summary-book-header { text-align:center; padding:8px 0 14px; border-bottom:1px solid var(--border); margin-bottom:14px; }
 .summary-book-name { font-size:17px; font-weight:800; color:var(--text); }
 .summary-date { font-size:11.5px; color:var(--muted); margin-top:2px; }
 .summary-section { margin-bottom:16px; }
 .summary-section:last-child { margin-bottom:0; }
-.summary-section-title { font-size:12.5px; font-weight:800; color:var(--primary); margin-bottom:8px; padding-bottom:4px; border-bottom:1px solid #F0F4F2; }
+.summary-section-title { font-size:12.5px; font-weight:800; color:var(--primary); margin-bottom:8px; padding-bottom:4px; border-bottom:1px solid var(--border); }
 #btnShareSummary { font-size:12.5px; padding:6px 12px; }
 .tx-list-screenshot{display:flex; flex-direction:column; gap:2px}
 
 /* ===== 多貨幣表格 ===== */
 .table-responsive { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
 .split-table { width:100%; border-collapse:collapse; font-size:12.5px; white-space:nowrap; }
-.split-table th, .split-table td { padding:10px 12px; text-align:right; border-bottom:1px solid #F0F4F2; }
-.split-table th:first-child, .split-table td:first-child { text-align:left; position:sticky; left:0; background:var(--card); z-index:1; font-weight:700; border-right:1px solid #F0F4F2; }
+.split-table th, .split-table td { padding:10px 12px; text-align:right; border-bottom:1px solid var(--border); }
+.split-table th:first-child, .split-table td:first-child { text-align:left; position:sticky; left:0; background:var(--card); z-index:1; font-weight:700; border-right:1px solid var(--border); }
 .split-table th { font-weight:700; color:var(--muted); font-size:11px; background:var(--soft); letter-spacing:.03em }
 .split-table th:first-child { background:var(--soft); }
 .split-table tr:last-child td { border-bottom:none; }
@@ -614,11 +587,11 @@ body.view-investment #viewMain { display:none; }
 .modal-head{display:flex; align-items:center; margin-bottom:14px; gap:10px}
 .modal-head h2{font-size:16px; font-weight:700; letter-spacing:-.01em}
 .modal-head .icon-btn{margin-left:auto; font-size:15px}
-.modal-actions{display:flex; gap:8px; margin-top:16px; padding-top:14px; border-top:1px solid #F0F4F2; flex-wrap:wrap; align-items:center}
+.modal-actions{display:flex; gap:8px; margin-top:16px; padding-top:14px; border-top:1px solid var(--border); flex-wrap:wrap; align-items:center}
 .modal-actions .spacer{flex:1}
 .modal-wide{max-width:760px}
 .manage-body{display:flex; flex-direction:column; gap:20px}
-.manage-sec{border-bottom:1px solid #F2F5F4; padding-bottom:16px}
+.manage-sec{border-bottom:1px solid var(--border); padding-bottom:16px}
 .manage-sec:last-child{border-bottom:none; padding-bottom:0}
 .manage-sec h3{
   font-size:11px; font-weight:700; letter-spacing:.1em; color:var(--muted); text-transform:uppercase;
@@ -727,14 +700,6 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
 #statsCard.stats-collapsed{
   padding:0; border:none; background:transparent; box-shadow:none;
 }
-#statsCard.stats-collapsed .stat-hero{ margin-bottom:0; }
-.stat-hero{ cursor:pointer; }
-.stat-hero .sh-toggle{
-  margin-top:10px; font-size:11px; font-weight:700;
-  color:rgba(255,255,255,.78); display:inline-flex; align-items:center; gap:4px;
-}
-#statsCard.stats-collapsed .sh-toggle::after{ content:'展開圖表 ▾'; }
-#statsCard:not(.stats-collapsed) .sh-toggle::after{ content:'收起圖表 ▴'; }
 /* ===== 列印 ===== */
 @media print{ body{background:#fff} .sidebar,.mobile-nav,.modal-backdrop{display:none !important} }
 
@@ -802,6 +767,12 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
   .cc-meta{ gap:10px; font-size:11px; }
 }
 
+
+.amt-preview{ display:block; font-size:11px; font-weight:700; color:var(--primary); margin-top:3px; }
+.amt-preview[hidden]{ display:none; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+  outline:2px solid var(--primary); outline-offset:2px;
+}
 </style>
 </head>
 <body>
@@ -859,8 +830,8 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
                 <div class="field" style="flex:0 0 100px">
                   <label for="chartPeriod">圓餅圖週期</label>
                   <select id="chartPeriod">
-                    <option value="month">每月</option>
                     <option value="year">每年</option>
+                    <option value="month">每月</option>
                     <option value="custom">自選期間</option>
                   </select>
                 </div>
@@ -997,7 +968,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
                   </div>
                   <div class="field">
                     <label for="fTransferFrom" id="fTransferFromLabel">轉出金額</label>
-                    <input type="number" id="fTransferFrom" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
+                    <input type="text" id="fTransferFrom" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
                   </div>
                   <div class="field">
                     <label for="fTransferRate" id="fTransferRateLabel">匯率</label>
@@ -1005,7 +976,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
                   </div>
                   <div class="field">
                     <label for="fTransferTo" id="fTransferToLabel">轉入金額</label>
-                    <input type="number" id="fTransferTo" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
+                    <input type="text" id="fTransferTo" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
                   </div>
                 </div>
 
@@ -1023,7 +994,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
                   </div>
                   <div class="field" style="flex:1 1 120px">
                     <label for="fTravelTransferAmount">金額</label>
-                    <input type="number" id="fTravelTransferAmount" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
+                    <input type="text" id="fTravelTransferAmount" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
                   </div>
                 </div>
 
@@ -1038,7 +1009,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
                     </div>
                     <div class="field">
                       <label for="fOrigAmount">原始金額</label>
-                      <input type="number" id="fOrigAmount" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
+                      <input type="text" id="fOrigAmount" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
                     </div>
                     <div class="field">
                       <label for="fOrigRate">匯率（自動）</label>
@@ -1066,7 +1037,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
               <div class="acc-add">
                 <input type="text" id="newAccName" placeholder="帳戶名稱">
                 <select id="newAccCur"></select>
-                <input type="number" id="newAccInit" step="0.01" placeholder="期初餘額">
+                <input type="text" id="newAccInit" step="0.01" placeholder="期初餘額">
                 <button type="button" class="btn btn-primary" id="btnAddAcc">新增</button>
               </div>
             </section>
@@ -1134,7 +1105,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
             <section class="card">
               <div class="card-head"><h2>📈 新增投資</h2></div>
               <div class="form-row">
-                <div class="field"><label>金額</label><input type="number" id="invAmount" step="0.01" placeholder="0.00"></div>
+                <div class="field"><label>金額</label><input type="text" id="invAmount" step="0.01" placeholder="0.00"></div>
                 <div class="field"><label>貨幣</label><select id="invCurrency"></select></div>
                 <div class="field"><label>存入地點</label><select id="invLocation"></select></div>
                 <div class="field"><label>頻次</label>
@@ -1168,44 +1139,6 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
           </div>
         </div>
       </div>
-
-  <div class="modal-backdrop" id="quickModal" hidden>
-    <div class="modal" style="max-width:400px" role="dialog" aria-modal="true">
-      <div class="modal-head">
-        <h2>快速記帳</h2>
-        <button type="button" class="icon-btn" id="btnCloseQuick" title="關閉">✕</button>
-      </div>
-      <form id="quickForm" autocomplete="off">
-        <div class="form-row">
-          <div class="field wide" style="flex:1 1 100%;">
-            <label for="qAmount" style="font-size:14px; font-weight:600; color:var(--text);">金額</label>
-            <input type="text" id="qAmount" inputmode="decimal" placeholder="例：50+99" style="font-size:24px; text-align:right; padding:12px;" required>
-          </div>
-        </div>
-        <div class="form-row" style="margin-top:12px;">
-          <div class="field wide">
-            <label for="qCategory">分類</label>
-            <select id="qCategory" style="font-size:16px; padding:10px;"></select>
-          </div>
-        </div>
-        <div class="form-row" style="margin-top:12px;">
-          <div class="field wide">
-            <label for="qAccount">帳戶</label>
-            <select id="qAccount" style="font-size:16px; padding:10px;"></select>
-          </div>
-        </div>
-        <div class="form-row" style="margin-top:12px;">
-          <div class="field wide">
-            <label for="qNote">備註（選填）</label>
-            <input type="text" id="qNote" placeholder="選填">
-          </div>
-        </div>
-        <div class="modal-actions" style="margin-top:20px; border:none; padding:0;">
-          <button type="submit" class="btn btn-primary" style="width:100%; padding:14px; font-size:16px;">儲存</button>
-        </div>
-      </form>
-    </div>
-  </div>
 
   <div class="modal-backdrop" id="editModal" hidden>
     <div class="modal" role="dialog" aria-modal="true">
@@ -1278,7 +1211,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
           </div>
           <div class="field">
             <label for="eTransferFrom" id="eTransferFromLabel">轉出金額</label>
-            <input type="number" id="eTransferFrom" step="0.01" min="0" inputmode="decimal">
+            <input type="text" id="eTransferFrom" step="0.01" min="0" inputmode="decimal">
           </div>
           <div class="field">
             <label for="eTransferRate" id="eTransferRateLabel">匯率</label>
@@ -1286,7 +1219,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
           </div>
           <div class="field">
             <label for="eTransferTo" id="eTransferToLabel">轉入金額</label>
-            <input type="number" id="eTransferTo" step="0.01" min="0" inputmode="decimal">
+            <input type="text" id="eTransferTo" step="0.01" min="0" inputmode="decimal">
           </div>
         </div>
 
@@ -1304,7 +1237,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
           </div>
           <div class="field" style="flex:1 1 120px">
             <label for="eTravelTransferAmount">金額</label>
-            <input type="number" id="eTravelTransferAmount" step="0.01" min="0" inputmode="decimal">
+            <input type="text" id="eTravelTransferAmount" step="0.01" min="0" inputmode="decimal">
           </div>
         </div>
 
@@ -1317,7 +1250,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
             </div>
             <div class="field">
               <label for="eOrigAmount">原始金額</label>
-              <input type="number" id="eOrigAmount" step="0.01" min="0" inputmode="decimal">
+              <input type="text" id="eOrigAmount" step="0.01" min="0" inputmode="decimal">
             </div>
             <div class="field">
               <label for="eOrigRate">匯率（自動）</label>
@@ -1405,7 +1338,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
       <div class="form-row">
         <div class="field wide">
           <label>取回總金額（本金＋收益/虧損）</label>
-          <input type="number" id="withdrawAmount" step="0.01" min="0" placeholder="0.00">
+          <input type="text" id="withdrawAmount" step="0.01" min="0" placeholder="0.00">
         </div>
       </div>
       <div class="form-row" style="margin-top:12px;">
@@ -1538,6 +1471,24 @@ function normalizeAmount(el){
     if(isFinite(v) && v > 0) el.value = String(v);
   }
 }
+function attachExprPreview(el){
+  if(!el || el.dataset.exprBound) return;
+  el.dataset.exprBound = '1';
+  el.addEventListener('input', () => {
+    let pv = el.parentElement && el.parentElement.querySelector('.amt-preview');
+    if(!pv){
+      pv = document.createElement('span');
+      pv.className = 'amt-preview';
+      if(el.parentElement) el.parentElement.appendChild(pv);
+    }
+    const raw = el.value.trim();
+    if(/[+\-*/×÷xX()]/.test(raw)){
+      const v = evalAmount(raw);
+      if(isFinite(v) && v > 0){ pv.textContent = '= ' + fmt(v); pv.hidden = false; return; }
+    }
+    pv.hidden = true;
+  });
+}
 const fAmount          = $('fAmount');
 const fCategory        = $('fCategory');
 const fNote            = $('fNote');
@@ -1583,15 +1534,8 @@ const eTravelTransferAmount = $('eTravelTransferAmount');
 const manageModal      = $('manageModal');
 const newBookModal     = $('newBookModal');
 const settleDetailModal = $('settleDetailModal');
-const quickModal       = $('quickModal');
-const quickForm        = $('quickForm');
-const qAmount          = $('qAmount');
 fAmount.addEventListener('blur', () => normalizeAmount(fAmount));
-qAmount.addEventListener('blur', () => normalizeAmount(qAmount));
 eAmount.addEventListener('blur', () => normalizeAmount(eAmount));
-const qCategory        = $('qCategory');
-const qAccount         = $('qAccount');
-const qNote            = $('qNote');
 
 let fCurrentPayers = [{ name: '', amount: '' }];
 let fCurrentParticipants = [];
@@ -2397,7 +2341,6 @@ function refreshCategoryOptions(book){
   };
 
   buildOptions(fCategory);
-  buildOptions(qCategory);
 }
 
 function renderAccFilter(book){
@@ -2449,7 +2392,7 @@ function renderTx(book){
   );
   
   if(txs.length === 0){
-    txList.innerHTML = `<div class="empty">沒有紀錄</div>`;
+    txList.innerHTML = `<div class="empty">這裡還沒有紀錄，從上方「記一筆」開始入帳</div>`;
     return;
   }
 
@@ -2617,13 +2560,11 @@ function renderTxRow(t, book, accName, showDate = true){
   return `
     <div class="tx-row ${pending ? 'is-pending' : ''}" data-tx-id="${t.id}">
       <div class="tx-date">${showDate ? esc(fmtDate(t.date)) : ''}</div>
-      <div class="tx-main">
-        <div class="tx-cat"><i class="cat-dot" style="background:${catColor(title)}"></i>${esc(title)}</div>
-        <div class="tx-sub">${esc(sub)}</div>
-      </div>
+      <div class="tx-cat"><i class="cat-dot" style="background:${catColor(title)}"></i>${esc(title)}</div>
+      <div class="tx-sub">${esc(sub)}</div>
       <div class="tx-amt ${cls}">${amtHtml}</div>
-      <button type="button" class="icon-btn copy-btn" data-copy-tx="${t.id}" title="複製">⧉</button>
-      <button type="button" class="icon-btn" data-del-tx="${t.id}" title="刪除">✕</button>
+      <button type="button" class="icon-btn copy-btn" data-copy-tx="${t.id}" title="複製" aria-label="複製此筆紀錄">⧉</button>
+      <button type="button" class="icon-btn" data-del-tx="${t.id}" title="刪除" aria-label="刪除此筆紀錄">✕</button>
     </div>`;
 }
 
@@ -2704,7 +2645,7 @@ function renderPayers(container, payers, totalEl, onChange) {
     [...currentOptions].sort().forEach(m => { optionsHtml += `<option value="${esc(m)}" ${p.name === m ? 'selected' : ''}>${esc(m)}</option>`; });
 row.innerHTML = `
   <select class="payer-name">${optionsHtml}</select>
-  <input type="number" class="payer-amt calc-input" inputmode="none" step="0.01" min="0" placeholder="金額" value="${p.amount}" ${window.innerWidth <= 768 ? 'readonly' : ''}>
+  <input type="text" class="payer-amt calc-input" inputmode="none" step="0.01" min="0" placeholder="金額" value="${p.amount}" ${window.innerWidth <= 768 ? 'readonly' : ''}>
   <button type="button" class="icon-btn del-payer" title="${payers.length === 1 ? '清空' : '刪除'}">✕</button>
 `;
     row.querySelector('.payer-name').addEventListener('change', (e) => { p.name = e.target.value; onChange(); });
@@ -2719,7 +2660,7 @@ row.innerHTML = `
 }
 
 function updatePayerTotal(payers, totalEl) {
-  const total = payers.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+  const total = payers.reduce((sum, p) => sum + (evalAmount(p.amount) || 0), 0);
   totalEl.textContent = fmt(total);
   return total;
 }
@@ -3447,7 +3388,7 @@ function onTransferInput(field){
 }
 
 function computeTransfer(target, a, b){
-  const val = { from: parseFloat(fTransferFrom.value), rate: parseFloat(fTransferRate.value), to: parseFloat(fTransferTo.value) };
+  const val = { from: evalAmount(fTransferFrom.value), rate: parseFloat(fTransferRate.value), to: evalAmount(fTransferTo.value) };
   const A = val[a], B = val[b];
   if(!isFinite(A) || !isFinite(B)) return;
   let result = NaN;
@@ -3466,7 +3407,7 @@ function updateForeignRate(){
   const amtStr = fAmount.value.trim();
   const amt = amtStr ? evalAmount(amtStr) : NaN;
   const oaStr = fOrigAmount.value.trim();
-  const oa = oaStr ? parseFloat(oaStr) : NaN;
+  const oa = oaStr ? evalAmount(oaStr) : NaN;
   if (book.type === 'travel') {
     if(oc && isFinite(amt) && amt > 0 && isFinite(oa) && oa > 0) fOrigRate.value = fmtRate(amt / oa);
     else if(oc && isFinite(oa) && oa > 0) fOrigRate.value = '待補金額';
@@ -3480,31 +3421,6 @@ function updateForeignRate(){
 
 /* ================== 快速記帳事件 ================== */
 
-$('btnCloseQuick').addEventListener('click', () => { quickModal.hidden = true; });
-quickModal.addEventListener('click', e => { if(e.target === quickModal) quickModal.hidden = true; });
-
-quickForm.addEventListener('submit', e => {
-  e.preventDefault();
-  const book = getBook(); if(!book) return;
-  const amt = evalAmount(qAmount.value);
-  if (!(amt > 0)) { alert('請輸入大於 0 的金額'); qAmount.focus(); return; }
-  
-  const acc = book.accounts.find(a => a.id === qAccount.value);
-  if (!acc) { alert('請選擇帳戶'); return; }
-
-  book.txs.push({
-    id: uid(), date: todayStr(), type: 'expense',
-    accountId: acc.id, currency: acc.currency,
-    amount: amt, category: qCategory.value.trim(),
-    note: qNote.value.trim(), createdAt: Date.now(),
-    updatedAt: Date.now()
-  });
-
-  saveState();
-  quickModal.hidden = true;
-  refreshAll();
-  refreshCategoryOptions(book);
-});
 
 /* ================== 管理弹窗 ================== */
 function openManageModal(){ manageModal.hidden = false; renderManageModal(); }
@@ -3555,7 +3471,7 @@ function renderManageModal(){
       <div class="acc-add" style="margin-top:12px; padding-top:12px; border-top:1px dashed var(--border);">
         <input type="text" id="manageNewAccName" placeholder="帳戶名稱">
         <select id="manageNewAccCur"></select>
-        <input type="number" id="manageNewAccInit" step="0.01" placeholder="期初餘額">
+        <input type="text" id="manageNewAccInit" step="0.01" placeholder="期初餘額">
         <button type="button" class="btn btn-primary" id="btnManageAddAcc">新增</button>
       </div>
     </section>
@@ -3570,7 +3486,7 @@ function renderManageModal(){
           <button type="button" class="budget-period-btn active" data-period="year">年</button>
           <button type="button" class="budget-period-btn" data-period="month">月</button>
         </div>
-        <input type="number" id="budgetAddAmount" step="0.01" min="0" placeholder="金額">
+        <input type="text" id="budgetAddAmount" step="0.01" min="0" placeholder="金額">
         <button type="button" class="btn btn-primary" id="btnAddBudget">＋ 新增</button>
       </div>
       <div id="budgetAddHint" class="hint" style="margin-top:6px; min-height:1em;"></div>
@@ -3618,7 +3534,7 @@ function renderManageModal(){
       <div class="fixed-list" id="fixedList"></div>
       <div class="add-row" style="flex-wrap:wrap; margin-top:12px">
         <input type="text" id="fxName" placeholder="名稱，如 房租" style="flex:2">
-        <input type="number" id="fxAmt" placeholder="金額" step="0.01" style="flex:1">
+        <input type="text" id="fxAmt" placeholder="金額" step="0.01" style="flex:1">
         <select id="fxAcc" style="flex:1"></select>
         <select id="fxCat" style="flex:2">${catOpts}</select>
         <select id="fxPeriod" style="flex:1">
@@ -3746,7 +3662,7 @@ function renderManageModal(){
       const cur = curEl.value;
       if (!name) { alert('請輸入帳戶名稱'); nameEl.focus(); return; }
       if (!cur) { alert('請選擇幣別'); return; }
-      book.accounts.push({ id: uid(), name, currency: cur, initial: parseFloat(initEl.value) || 0 });
+      book.accounts.push({ id: uid(), name, currency: cur, initial: evalAmount(initEl.value) || 0 });
       nameEl.value = ''; initEl.value = '';
       saveState(); refreshAll();
     });
@@ -3857,7 +3773,7 @@ function renderManageModal(){
     const hint = $('budgetAddHint');
     if (!hint) return;
     const period = document.querySelector('.budget-period-btn.active')?.dataset.period || 'year';
-    const amt = parseFloat($('budgetAddAmount')?.value);
+    const amt = evalAmount($('budgetAddAmount')?.value);
     if (period === 'month' && isFinite(amt) && amt > 0) {
       hint.textContent = `= ${fmt(round2(amt * 12))}/年`;
     } else {
@@ -3884,7 +3800,7 @@ function renderManageModal(){
     const category = $('budgetAddCategory').value;
     const currency = $('budgetAddCurrency').value;
     const period = document.querySelector('.budget-period-btn.active')?.dataset.period || 'year';
-    const amt = parseFloat($('budgetAddAmount').value);
+    const amt = evalAmount($('budgetAddAmount').value);
     if (!currency) { alert('請選擇幣種'); return; }
     if (!(amt > 0)) { alert('請輸入大於 0 的金額'); $('budgetAddAmount').focus(); return; }
     const exists = book.budgets.some(b => b.category === category && b.currency === currency);
@@ -4001,6 +3917,7 @@ function initChartSelectors() {
     if (sortedYears.includes(prevYear)) yearSel.value = prevYear;
     if (prevMonth) monthSel.value = prevMonth;
   }
+  syncChartToYearFilter();
   const startInp = $('chartStart');
   const endInp = $('chartEnd');
   if (!startInp.value) startInp.value = `${currentYear}-01-01`;
@@ -4025,6 +3942,12 @@ function refreshLineCategorySelect(book) {
   if([...catSel.options].some(o => o.value === prevCat)) catSel.value = prevCat;
 }
 
+function syncChartToYearFilter(){
+  if(!currentYearFilter) return;
+  const cp=$('chartPeriod'), cy=$('chartYear');
+  if(cp) cp.value='year';
+  if(cy && [...cy.options].some(o=>o.value===currentYearFilter)) cy.value=currentYearFilter;
+}
 function drawCharts() {
   const book = getBook(); if(!book) return;
   const isTravel = book.type === 'travel';
@@ -4057,6 +3980,9 @@ function drawCharts() {
   } else if (filterVal) {
     pieTxs = pieTxs.filter(t => t.accountId === filterVal);
   }
+
+  // 跟隨左側年度篩選
+  if (currentYearFilter) pieTxs = pieTxs.filter(t => String(t.date || '').startsWith(currentYearFilter));
 
   const catTotals = {};
   pieTxs.forEach(t => {
@@ -4106,11 +4032,13 @@ function drawCharts() {
   });
 
   // 卡片標題列（期間 / 帳戶）
-  const periodText = mode === 'month'
-    ? `${y} 年 ${parseInt(m, 10)} 月`
-    : mode === 'year'
-      ? `${y} 年`
-      : `${$('chartStart').value || '—'} 至 ${$('chartEnd').value || '—'}`;
+  const periodText = currentYearFilter
+    ? `${currentYearFilter} 年`
+    : mode === 'month'
+      ? `${y} 年 ${parseInt(m, 10)} 月`
+      : mode === 'year'
+        ? `${y} 年`
+        : `${$('chartStart').value || '—'} 至 ${$('chartEnd').value || '—'}`;
   const ccPeriod = $('ccPeriod'); if (ccPeriod) ccPeriod.textContent = periodText;
   let accText = '全部帳戶';
   if (isTravel) accText = filterVal || book.currencies[0];
@@ -4387,7 +4315,7 @@ function onEditTransferInput(field){
 }
 
 function computeEditTransfer(target, a, b){
-  const val = { from: parseFloat(eTransferFrom.value), rate: parseFloat(eTransferRate.value), to: parseFloat(eTransferTo.value) };
+  const val = { from: evalAmount(eTransferFrom.value), rate: parseFloat(eTransferRate.value), to: evalAmount(eTransferTo.value) };
   const A = val[a], B = val[b];
   if(!isFinite(A) || !isFinite(B)) return;
   let result = NaN;
@@ -4406,7 +4334,7 @@ function updateEditForeignRate(){
   const amtStr = eAmount.value.trim();
   const amt = amtStr ? evalAmount(amtStr) : NaN;
   const oaStr = eOrigAmount.value.trim();
-  const oa = oaStr ? parseFloat(oaStr) : NaN;
+  const oa = oaStr ? evalAmount(oaStr) : NaN;
   if (book.type === 'travel') {
     if(oc && isFinite(amt) && amt > 0 && isFinite(oa) && oa > 0) eOrigRate.value = fmtRate(amt / oa);
     else if(oc && isFinite(oa) && oa > 0) eOrigRate.value = '待補金額';
@@ -4518,7 +4446,7 @@ function removeSubCategory(kind, parent, name){
 function addFixedExpense() {
   const book = getBook(); if(!book) return;
   const name = $('fxName').value.trim();
-  const amt = parseFloat($('fxAmt').value);
+  const amt = evalAmount($('fxAmt').value);
   const accId = $('fxAcc').value;
   const cat = $('fxCat').value;
   const period = $('fxPeriod').value;
@@ -4718,11 +4646,12 @@ document.addEventListener('pointerdown', (e) => {
 
 function initCalcInputs() {
   const ids = [
-    'fAmount','qAmount','eAmount',
+    'fAmount','eAmount',
     'fTransferFrom','fTransferTo','fTransferRate',
     'eTransferFrom','eTransferTo','eTransferRate',
     'fTravelTransferAmount','eTravelTransferAmount',
-    'fOrigAmount','eOrigAmount', 'invAmount', 'withdrawAmount'
+    'fOrigAmount','eOrigAmount', 'invAmount', 'withdrawAmount',
+    'budgetAddAmount','fxAmt','newAccInit','manageNewAccInit'
   ];
   ids.forEach(id => {
     const el = $(id);
@@ -4730,8 +4659,10 @@ function initCalcInputs() {
       el.classList.add('calc-input');
       el.setAttribute('inputmode', 'none');
       if (window.innerWidth <= 768) el.setAttribute('readonly', 'readonly');
+      attachExprPreview(el);
     }
   });
+  document.querySelectorAll('.payer-amt').forEach(el => { attachExprPreview(el); });
   document.querySelectorAll('.payer-amt').forEach(el => {
     el.classList.add('calc-input');
     el.setAttribute('inputmode', 'none');
@@ -4981,7 +4912,7 @@ document.querySelectorAll('.mobile-nav .nav-item').forEach(item => {
 
 $('btnAddInvest').addEventListener('click', () => {
   const book = getBook();
-  const amt = round2(parseFloat($('invAmount').value));
+  const amt = round2(evalAmount($('invAmount').value));
   const cur = $('invCurrency').value;
   const locId = $('invLocation').value;
   const freq = $('invFreq').value;
@@ -5031,7 +4962,7 @@ document.addEventListener('click', (e) => {
     const newEnd = prompt('修改取回時間 (YYYY-MM-DD)：', inv.endDate);
     if (newEnd === null) return;
 
-    const parsedAmt = parseFloat(newAmt);
+    const parsedAmt = evalAmount(newAmt);
     if (parsedAmt > 0 && newEnd) {
       inv.amount = round2(parsedAmt);
       inv.endDate = newEnd;
@@ -5113,7 +5044,7 @@ $('btnConfirmWithdraw').addEventListener('click', () => {
   const inv = book.investments.find(i => i.id === currentInvId);
   if (!inv) return;
   
-  const amt = round2(parseFloat($('withdrawAmount').value));
+  const amt = round2(evalAmount($('withdrawAmount').value));
   const accId = $('withdrawAccount').value;
   if (!(amt > 0)) { alert('請輸入正確金額'); return; }
   const acc = book.accounts.find(a => a.id === accId);
@@ -5238,10 +5169,6 @@ document.addEventListener('keydown', e => {
       e.preventDefault();
       const btn = editForm.querySelector('button[type="submit"]');
       if (btn) btn.click();
-    } else if (!quickModal.hidden) {
-      e.preventDefault();
-      const btn = quickForm.querySelector('button[type="submit"]');
-      if (btn) btn.click();
     } else if (manageModal.hidden && newBookModal.hidden && settleDetailModal.hidden) {
       e.preventDefault();
       const btn = txForm.querySelector('button[type="submit"]');
@@ -5254,9 +5181,9 @@ document.addEventListener('keydown', e => {
     if(!manageModal.hidden) closeManageModal();
     if(!newBookModal.hidden) newBookModal.hidden = true;
     if(!settleDetailModal.hidden) closeSettlementDetail();
-    if(!quickModal.hidden) quickModal.hidden = true;
     if(!$('calcPanel').hidden) closeCalculator();
     if(!$('withdrawInvestModal').hidden) $('withdrawInvestModal').hidden = true;
+    if(!$('settleModal').hidden) $('settleModal').hidden = true;
   }
 });
 
@@ -5349,7 +5276,7 @@ txForm.addEventListener('submit', e => {
     if (isTravel) {
       const from = fFromMember.value.trim();
       const to = fToMember.value.trim();
-      const amt = round2(parseFloat(fTravelTransferAmount.value));
+      const amt = round2(evalAmount(fTravelTransferAmount.value));
       if (!from) { alert('請選擇借出人'); fFromMember.focus(); return; }
       if (!to) { alert('請選擇借入人'); fToMember.focus(); return; }
       if (from === to) { alert('借出人和借入人不能是同一人'); return; }
@@ -5370,8 +5297,8 @@ txForm.addEventListener('submit', e => {
       const to = book.accounts.find(a => a.id === fToAccount.value);
       if(!to){ alert('請選擇轉入帳戶（需先建立第二個帳戶）'); return; }
       if(to.id === acc.id){ alert('轉入帳戶不可與轉出帳戶相同'); return; }
-      const fromAmt = round2(parseFloat(fTransferFrom.value));
-      const toAmt   = round2(parseFloat(fTransferTo.value));
+      const fromAmt = round2(evalAmount(fTransferFrom.value));
+      const toAmt   = round2(evalAmount(fTransferTo.value));
       let rate      = parseFloat(fTransferRate.value);
       if(!(fromAmt > 0)){ alert('轉出金額需大於 0'); fTransferFrom.focus(); return; }
       if(!(toAmt > 0)){ alert('轉入金額需大於 0'); fTransferTo.focus(); return; }
@@ -5391,14 +5318,14 @@ txForm.addEventListener('submit', e => {
   if (!isTravel && !acc) { alert('請先建立帳戶'); return; }
 
   if (isTravel) {
-    const validPayers = fCurrentPayers.filter(p => p.name.trim() && parseFloat(p.amount) > 0);
+    const validPayers = fCurrentPayers.filter(p => p.name.trim() && evalAmount(p.amount) > 0);
     if (validPayers.length === 0) { alert('請至少填寫一位' + (type === 'expense' ? '支付人' : '收款人') + '及金額'); return; }
     if (fCurrentParticipants.length === 0) {
       const selectedNodes = document.querySelectorAll('#fParticipantsGroup .member-tag.selected');
       selectedNodes.forEach(node => fCurrentParticipants.push(node.dataset.member));
     }
     if (fCurrentParticipants.length === 0) { alert('請至少選擇一位' + (type === 'expense' ? '消費人' : '參與人')); return; }
-    amount = round2(validPayers.reduce((sum, p) => sum + parseFloat(p.amount), 0));
+    amount = round2(validPayers.reduce((sum, p) => sum + evalAmount(p.amount), 0));
   } else {
     const amountStr = fAmount.value.trim();
     amount = amountStr ? evalAmount(amountStr) : null;
@@ -5407,7 +5334,7 @@ txForm.addEventListener('submit', e => {
   const hasAmount = amount !== null && amount > 0;
   const oc = fOrigCurrency.value;
   const oaStr = fOrigAmount.value.trim();
-  const oa = oaStr ? round2(parseFloat(oaStr)) : null;
+  const oa = oaStr ? round2(evalAmount(oaStr)) : null;
   const sameCur = !!(acc && oc === acc.currency);
   const hasOrig = !!(oc && oa !== null && oa > 0 && !sameCur);
 
@@ -5429,9 +5356,9 @@ txForm.addEventListener('submit', e => {
   };
 
   if (isTravel) {
-    tx.payers = fCurrentPayers.filter(p => p.name.trim() && parseFloat(p.amount) > 0).map(p => ({
+    tx.payers = fCurrentPayers.filter(p => p.name.trim() && evalAmount(p.amount) > 0).map(p => ({
       name: p.name.trim(),
-      amount: round2(parseFloat(p.amount))
+      amount: round2(evalAmount(p.amount))
     }));
     tx.participants = [...fCurrentParticipants];
   }
@@ -5494,7 +5421,7 @@ editForm.addEventListener('submit', e => {
     if (isTravel) {
       const from = eFromMember.value.trim();
       const to = eToMember.value.trim();
-      const amt = round2(parseFloat(eTravelTransferAmount.value));
+      const amt = round2(evalAmount(eTravelTransferAmount.value));
       if (!from) { alert('請選擇借出人'); return; }
       if (!to) { alert('請選擇借入人'); return; }
       if (from === to) { alert('借出人和借入人不能是同一人'); return; }
@@ -5513,8 +5440,8 @@ editForm.addEventListener('submit', e => {
       const to = book.accounts.find(a => a.id === eToAccount.value);
       if(!to){ alert('請選擇轉入帳戶'); return; }
       if(to.id === acc.id){ alert('轉入帳戶不可與轉出帳戶相同'); return; }
-      const fromAmt = round2(parseFloat(eTransferFrom.value));
-      const toAmt = round2(parseFloat(eTransferTo.value));
+      const fromAmt = round2(evalAmount(eTransferFrom.value));
+      const toAmt = round2(evalAmount(eTransferTo.value));
       let rate = parseFloat(eTransferRate.value);
       if(!(fromAmt > 0)){ alert('轉出金額需大於 0'); eTransferFrom.focus(); return; }
       if(!(toAmt > 0)){ alert('轉入金額需大於 0'); eTransferTo.focus(); return; }
@@ -5529,14 +5456,14 @@ editForm.addEventListener('submit', e => {
     if (!isTravel && !acc) { alert('請選擇帳戶'); return; }
 
     if (isTravel) {
-      const validPayers = eCurrentPayers.filter(p => p.name.trim() && parseFloat(p.amount) > 0);
+      const validPayers = eCurrentPayers.filter(p => p.name.trim() && evalAmount(p.amount) > 0);
       if (validPayers.length === 0) { alert('請至少填寫一位' + (type === 'expense' ? '支付人' : '收款人') + '及金額'); return; }
       if (eCurrentParticipants.length === 0) {
         const selectedNodes = document.querySelectorAll('#eParticipantsGroup .member-tag.selected');
         selectedNodes.forEach(node => eCurrentParticipants.push(node.dataset.member));
       }
       if (eCurrentParticipants.length === 0) { alert('請至少選擇一位' + (type === 'expense' ? '消費人' : '參與人')); return; }
-      amount = round2(validPayers.reduce((sum, p) => sum + parseFloat(p.amount), 0));
+      amount = round2(validPayers.reduce((sum, p) => sum + evalAmount(p.amount), 0));
     } else {
       const amountStr = eAmount.value.trim();
       amount = amountStr ? evalAmount(amountStr) : null;
@@ -5545,7 +5472,7 @@ editForm.addEventListener('submit', e => {
     const hasAmount = amount !== null && amount > 0;
     const oc = eOrigCurrency.value;
     const oaStr = eOrigAmount.value.trim();
-    const oa = oaStr ? round2(parseFloat(oaStr)) : null;
+    const oa = oaStr ? round2(evalAmount(oaStr)) : null;
     const sameCur = !!(acc && oc === acc.currency);
     const hasOrig = !!(oc && oa !== null && oa > 0 && !sameCur);
 
@@ -5566,8 +5493,8 @@ editForm.addEventListener('submit', e => {
     delete tx.fromMember; delete tx.toMember;
 
     if (isTravel) {
-      tx.payers = eCurrentPayers.filter(p => p.name.trim() && parseFloat(p.amount) > 0).map(p => ({
-        name: p.name.trim(), amount: round2(parseFloat(p.amount))
+      tx.payers = eCurrentPayers.filter(p => p.name.trim() && evalAmount(p.amount) > 0).map(p => ({
+        name: p.name.trim(), amount: round2(evalAmount(p.amount))
       }));
       tx.participants = [...eCurrentParticipants];
     } else {
@@ -5606,7 +5533,7 @@ $('btnAddAcc').addEventListener('click', () => {
   const cur  = curEl.value;
   if(!name){ alert('請輸入帳戶名稱'); nameEl.focus(); return; }
   if(!cur){ alert('請選擇幣別'); return; }
-  book.accounts.push({ id: uid(), name, currency: cur, initial: parseFloat(initEl.value) || 0 });
+  book.accounts.push({ id: uid(), name, currency: cur, initial: evalAmount(initEl.value) || 0 });
   nameEl.value = ''; initEl.value = '';
   saveState(); refreshAll();
   nameEl.focus();
@@ -5813,8 +5740,9 @@ $('yearSelect').addEventListener('change', (e) => {
   setYearFilter(currentYearFilter);
   openMonths = new Set();
   openMonthsInitialized = false;
+  syncChartToYearFilter();
   const book = getBook();
-  if (book) renderTx(book);
+  if (book) { renderTx(book); try{ drawCharts(); }catch(err){} }
 });
 
 $('yearPrev').addEventListener('click', () => {
@@ -5828,7 +5756,8 @@ $('yearPrev').addEventListener('click', () => {
     setYearFilter(currentYearFilter);
     openMonths = new Set();
     openMonthsInitialized = false;
-    renderTx(book);
+    syncChartToYearFilter();
+    renderTx(book); try{ drawCharts(); }catch(err){}
   }
 });
 
@@ -5904,7 +5833,7 @@ function startRealtimePolling() {
   
   pollingTimer = setInterval(async () => {
     if (!getSyncToken() || !getGistId() || !navigator.onLine) return;
-    if (!editModal.hidden || !manageModal.hidden || !settleDetailModal.hidden || !quickModal.hidden || !$('withdrawInvestModal').hidden) return;
+    if (!editModal.hidden || !manageModal.hidden || !settleDetailModal.hidden || !$('withdrawInvestModal').hidden) return;
     
     const now = Date.now();
     if (now - lastPollTime < 10000) return;
@@ -5963,7 +5892,7 @@ window.addEventListener('online', () => {
 document.addEventListener('visibilitychange', () => {
   if(document.visibilityState !== 'visible') return;
   if(!getSyncToken() || !getGistId()) return;
-  if(!editModal.hidden || !manageModal.hidden || !settleDetailModal.hidden || !quickModal.hidden || !$('withdrawInvestModal').hidden) return;
+  if(!editModal.hidden || !manageModal.hidden || !settleDetailModal.hidden || !$('withdrawInvestModal').hidden) return;
   
   const now = Date.now();
   if(now - syncLastCheck < 10000) return;
