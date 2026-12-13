@@ -402,8 +402,18 @@ body.view-investment #viewMain { display:none; }
     border:1px solid var(--border); border-radius:9px; color:var(--text); line-height:1.2;
   }
   .main-wrapper{ height:auto; overflow:visible; padding:12px 12px 100px; }
-  main{ flex-direction:column; }
-  .col-left, .col-right{ flex:1 1 100%; width:100%; min-width:0; }
+  main{ flex-direction:column; align-items:stretch; }
+  .col-left, .col-right{ flex:1 1 100%; width:100%; min-width:0; display:contents; }
+  /* 手機端區塊順序：帳本名稱 → 記帳磚 → 圖表 → 記一筆 → 預算 → 明細 */
+  #txFormSection{ display:contents; }
+  #quickCats{ order:1; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:16px; }
+  #statsCard{ order:2; }
+  #txFormSection .card-head{ order:3; }
+  #txForm{ order:3; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; }
+  #budgetCard{ order:4; }
+  #txListCard{ order:5; }
+  #accountsCard{ order:6; }
+  #memberSpendCard, #settlementCard, #mobileSummaryCard{ order:7; }
   .card{padding:14px; border-radius:14px}
   .card-head{margin-bottom:12px}
   .charts-grid{ grid-template-columns:1fr; }
@@ -742,7 +752,11 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
 .qc:hover{ border-color:var(--primary); background:var(--soft); }
 .qc:active{ transform:scale(.96); }
 .qc.on{ border-color:var(--primary); box-shadow:0 0 0 2px rgba(14,122,107,.16); background:var(--soft); }
-@media (max-width:640px){ .qc{ width:66px; font-size:10.5px; } .qc i{ font-size:18px; } }
+@media (max-width:640px){
+  .quick-cats{ flex-wrap:wrap; overflow:visible; gap:8px; }
+  .qc{ flex:1 1 calc(25% - 6px); width:auto; padding:9px 4px 7px; font-size:10.5px; border-radius:12px; }
+  .qc i{ font-size:18px; }
+}
 
 /* ===== 成員頭像與卡片列（圖二） ===== */
 .member-name-click{ display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:13px; }
@@ -899,7 +913,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
               <div id="budgetList"></div>
             </section>
             
-            <section class="card">
+            <section class="card" id="txFormSection">
               <div class="card-head"><h2 id="txFormTitle">記一筆</h2></div>
               <div class="quick-cats" id="quickCats"></div>
               <form id="txForm" autocomplete="off">
@@ -954,7 +968,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
                 <div class="form-row" id="amountRow" style="margin-top:10px">
                 <div class="field" id="fAmountField" style="flex:0 0 150px">
                      <label for="fAmount">金額</label>
-                     <input type="text" id="fAmount" inputmode="decimal" placeholder="例：50+99">
+                     <input type="text" id="fAmount" inputmode="decimal" placeholder="請輸入金額">
                      </div>
                 <div class="field" id="fCategoryField">
                   <label for="fCategory">分類</label>
@@ -1070,7 +1084,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
               <div id="mobileSummaryBody"></div>
             </section>
 
-<section class="card" style="flex:1;">
+<section class="card" id="txListCard" style="flex:1;">
   <div class="card-head">
         <h2>交易紀錄</h2>
     <span class="pending-hint" id="pendingHint" hidden></span>
@@ -1196,7 +1210,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
         <div class="form-row" id="eAmountRow" style="margin-top:10px">
   <div class="field" id="eAmountField" style="flex:0 0 150px">
     <label for="eAmount">金額</label>
-    <input type="text" id="eAmount" inputmode="decimal" placeholder="例：50+99">
+    <input type="text" id="eAmount" inputmode="decimal" placeholder="請輸入金額">
   </div>
           <div class="field">
             <label for="eCategory">分類</label>
