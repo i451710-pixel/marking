@@ -930,7 +930,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
                     </select>
                   </div>
                   <div class="field" id="fAccountField">
-                    <label for="fAccount">帳戶</label>
+                    <label for="fAccount" id="fAccountLabel">帳戶</label>
                     <select id="fAccount"></select>
                   </div>
                   <div class="field" id="fCategoryField">
@@ -971,7 +971,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
                 <div class="form-row" id="amountRow" style="margin-top:10px">
                 <div class="field" id="fAmountField" style="flex:1 1 150px">
                      <label for="fAmount">金額</label>
-                     <input type="text" id="fAmount" inputmode="decimal" placeholder="請輸入金額">
+                     <input type="text" id="fAmount" inputmode="decimal" placeholder="請選入金額">
                      </div>
                 </div>
 
@@ -1210,7 +1210,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
         <div class="form-row" id="eAmountRow" style="margin-top:10px">
   <div class="field" id="eAmountField" style="flex:0 0 150px">
     <label for="eAmount">金額</label>
-    <input type="text" id="eAmount" inputmode="decimal" placeholder="請輸入金額">
+    <input type="text" id="eAmount" inputmode="decimal" placeholder="請選入金額">
   </div>
           <div class="field">
             <label for="eCategory">分類</label>
@@ -2594,9 +2594,12 @@ function applyTypeUI(){
   const eTransOpt = document.querySelector('#eType option[value="transfer"]');
   if (eTransOpt) eTransOpt.textContent = isTravel ? '借貸' : '轉帳';
 
+  const isNormalTransfer = !isTravel && isTransfer;
   $('fCurrencyField').hidden = !isTravel;
-  $('fAccountField').hidden = isTravel || isTransfer;
-  $('toAccountField').hidden = !(!isTravel && isTransfer);
+  $('fAccountField').hidden = isTravel;
+  $('toAccountField').hidden = !isNormalTransfer;
+  $('fCategoryField').hidden = isNormalTransfer;
+  $('fAccountLabel').textContent = isNormalTransfer ? '轉出帳戶' : '帳戶';
   $('travelRow').hidden = !isTravelTx;
 
   $('transferRow').hidden = !(!isTravel && isTransfer);
