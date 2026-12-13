@@ -730,7 +730,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
 .cc-legend b{ font-weight:800; font-variant-numeric:tabular-nums; }
 .cc-legend em{ font-style:normal; color:var(--muted); font-size:11.5px; text-align:right; font-variant-numeric:tabular-nums; }
 .cc-legend .cc-empty{ display:block; color:var(--muted); font-size:12px; }
-@media (max-width:640px){
+@media (max-width:768px){
   .cat-chart{ padding:12px; }
   .cc-body{ flex-direction:column; align-items:stretch; gap:12px; min-height:0; }
   .cc-ring{ flex:0 0 auto; width:150px; max-width:150px; height:150px; margin:0 auto; }
@@ -742,7 +742,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
 
 /* ===== 快速分類磚（圖三） ===== */
 .quick-cats{ display:flex; gap:8px; overflow-x:auto; padding:2px 1px 10px; margin-bottom:2px; scrollbar-width:none; }
-@media (min-width:641px){ .quick-cats{ flex-wrap:wrap; overflow:visible; } }
+@media (min-width:769px){ .quick-cats{ flex-wrap:wrap; overflow:visible; } }
 .quick-cats::-webkit-scrollbar{ display:none; }
 .qc{ flex:0 0 auto; width:74px; padding:10px 4px 8px; border:1px solid var(--border); border-radius:14px; background:var(--card); color:var(--text);
   display:flex; flex-direction:column; align-items:center; gap:5px; cursor:pointer; font:inherit; font-size:11px; font-weight:600;
@@ -752,7 +752,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
 .qc:hover{ border-color:var(--primary); background:var(--soft); }
 .qc:active{ transform:scale(.96); }
 .qc.on{ border-color:var(--primary); box-shadow:0 0 0 2px rgba(14,122,107,.16); background:var(--soft); }
-@media (max-width:640px){
+@media (max-width:768px){
   .quick-cats{ flex-wrap:wrap; overflow:visible; gap:8px; }
   .qc{ flex:1 1 calc(25% - 6px); width:auto; padding:9px 4px 7px; font-size:10.5px; border-radius:12px; }
   .qc i{ font-size:18px; }
@@ -776,7 +776,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
 .cc-d.up{ color:var(--red); font-weight:700; }
 .cc-d.down{ color:var(--green); font-weight:700; }
 .cc-toggle{ margin-left:auto; font-size:11px; font-weight:700; color:var(--primary); white-space:nowrap; }
-@media (max-width:640px){
+@media (max-width:768px){
   .cc-meta{ gap:10px; font-size:11px; }
 }
 
