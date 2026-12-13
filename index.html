@@ -783,7 +783,6 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
 .mem-avatar{ width:26px; height:26px; border-radius:9px; display:inline-flex; align-items:center; justify-content:center;
   font-size:12px; font-weight:800; color:#fff; font-style:normal; flex:0 0 auto; letter-spacing:0; }
 .split-table{ border-collapse:separate; border-spacing:0 8px; }
-.split-table thead{ display:none; }
 .split-table tbody td{ background:var(--card); border-top:1px solid var(--border); border-bottom:1px solid var(--border); border-right:none; }
 .split-table tbody td:first-child{ border-left:1px solid var(--border); border-right:none; border-radius:12px 0 0 12px; background:var(--card); }
 .split-table tbody td + td{ border-left:none; }
@@ -985,7 +984,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
                 <div class="form-row" id="amountRow" style="margin-top:10px">
                 <div class="field" id="fAmountField" style="flex:0 0 150px">
                      <label for="fAmount">金額</label>
-                     <input type="number" id="fAmount" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
+                     <input type="text" id="fAmount" inputmode="decimal" placeholder="例：50+99">
                      </div>
                 <div class="field" id="fCategoryField">
                   <label for="fCategory">分類</label>
@@ -1180,7 +1179,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
         <div class="form-row">
           <div class="field wide" style="flex:1 1 100%;">
             <label for="qAmount" style="font-size:14px; font-weight:600; color:var(--text);">金額</label>
-            <input type="number" id="qAmount" step="0.01" min="0" inputmode="decimal" placeholder="0.00" style="font-size:24px; text-align:right; padding:12px;" required>
+            <input type="text" id="qAmount" inputmode="decimal" placeholder="例：50+99" style="font-size:24px; text-align:right; padding:12px;" required>
           </div>
         </div>
         <div class="form-row" style="margin-top:12px;">
@@ -1265,7 +1264,7 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
         <div class="form-row" id="eAmountRow" style="margin-top:10px">
   <div class="field" id="eAmountField" style="flex:0 0 150px">
     <label for="eAmount">金額</label>
-    <input type="number" id="eAmount" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
+    <input type="text" id="eAmount" inputmode="decimal" placeholder="例：50+99">
   </div>
           <div class="field">
             <label for="eCategory">分類</label>
@@ -1529,6 +1528,16 @@ const fType            = $('fType');
 const fAccount         = $('fAccount');
 const fToAccount       = $('fToAccount');
 const fCurrency        = $('fCurrency');
+
+function normalizeAmount(el){
+  if(!el) return;
+  const raw = el.value.trim();
+  if(!raw) return;
+  if(/[+\-*/×÷xX()]/.test(raw)){
+    const v = evalAmount(raw);
+    if(isFinite(v) && v > 0) el.value = String(v);
+  }
+}
 const fAmount          = $('fAmount');
 const fCategory        = $('fCategory');
 const fNote            = $('fNote');
@@ -1577,6 +1586,9 @@ const settleDetailModal = $('settleDetailModal');
 const quickModal       = $('quickModal');
 const quickForm        = $('quickForm');
 const qAmount          = $('qAmount');
+fAmount.addEventListener('blur', () => normalizeAmount(fAmount));
+qAmount.addEventListener('blur', () => normalizeAmount(qAmount));
+eAmount.addEventListener('blur', () => normalizeAmount(eAmount));
 const qCategory        = $('qCategory');
 const qAccount         = $('qAccount');
 const qNote            = $('qNote');
@@ -1656,6 +1668,19 @@ function uid(){ return Math.random().toString(36).slice(2,10) + Date.now().toStr
 function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function todayStr(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function round2(n){ return Math.round((Number(n) || 0) * 100) / 100; }
+function evalAmount(str){
+  if(str == null) return NaN;
+  let s = String(str).trim();
+  if(!s) return NaN;
+  s = s.replace(/[,，\s]/g, '').replace(/×/g, '*').replace(/x/g, '*').replace(/X/g, '*').replace(/÷/g, '/');
+  if(!/^[\d.+\-*/()]*$/.test(s)) return NaN;
+  if(/\.\d*\./.test(s)) return NaN;
+  try{
+    const v = Function('"use strict"; return (' + s + ');')();
+    if(typeof v !== 'number' || !isFinite(v)) return NaN;
+    return round2(v);
+  }catch(e){ return NaN; }
+}
 function fmt(n){ const v = round2(n); return v.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:2}); }
 function fmtDate(d){ if(!d) return ''; const p = d.split('-'); return p.length === 3 ? `${p[1]}/${p[2]}` : d; }
 function fmtRate(r){ const n = Number(r); if(!isFinite(n) || n <= 0) return '0'; return parseFloat(n.toPrecision(8)).toString(); }
@@ -3439,7 +3464,7 @@ function updateForeignRate(){
   const acc = book.accounts.find(a => a.id === fAccount.value);
   const oc = fOrigCurrency.value;
   const amtStr = fAmount.value.trim();
-  const amt = amtStr ? parseFloat(amtStr) : NaN;
+  const amt = amtStr ? evalAmount(amtStr) : NaN;
   const oaStr = fOrigAmount.value.trim();
   const oa = oaStr ? parseFloat(oaStr) : NaN;
   if (book.type === 'travel') {
@@ -3461,7 +3486,7 @@ quickModal.addEventListener('click', e => { if(e.target === quickModal) quickMod
 quickForm.addEventListener('submit', e => {
   e.preventDefault();
   const book = getBook(); if(!book) return;
-  const amt = round2(parseFloat(qAmount.value));
+  const amt = evalAmount(qAmount.value);
   if (!(amt > 0)) { alert('請輸入大於 0 的金額'); qAmount.focus(); return; }
   
   const acc = book.accounts.find(a => a.id === qAccount.value);
@@ -4379,7 +4404,7 @@ function updateEditForeignRate(){
   const acc = book.accounts.find(a => a.id === eAccount.value);
   const oc = eOrigCurrency.value;
   const amtStr = eAmount.value.trim();
-  const amt = amtStr ? parseFloat(amtStr) : NaN;
+  const amt = amtStr ? evalAmount(amtStr) : NaN;
   const oaStr = eOrigAmount.value.trim();
   const oa = oaStr ? parseFloat(oaStr) : NaN;
   if (book.type === 'travel') {
@@ -5376,7 +5401,7 @@ txForm.addEventListener('submit', e => {
     amount = round2(validPayers.reduce((sum, p) => sum + parseFloat(p.amount), 0));
   } else {
     const amountStr = fAmount.value.trim();
-    amount = amountStr ? round2(parseFloat(amountStr)) : null;
+    amount = amountStr ? evalAmount(amountStr) : null;
   }
 
   const hasAmount = amount !== null && amount > 0;
@@ -5514,7 +5539,7 @@ editForm.addEventListener('submit', e => {
       amount = round2(validPayers.reduce((sum, p) => sum + parseFloat(p.amount), 0));
     } else {
       const amountStr = eAmount.value.trim();
-      amount = amountStr ? round2(parseFloat(amountStr)) : null;
+      amount = amountStr ? evalAmount(amountStr) : null;
     }
 
     const hasAmount = amount !== null && amount > 0;
