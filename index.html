@@ -97,6 +97,7 @@ main{ display:flex; flex-wrap:wrap; align-items:flex-start; gap:16px; }
 .card{
   background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
   box-shadow:var(--shadow); padding:16px 18px; overflow:hidden; display:flex; flex-direction:column;
+  min-width:0; max-width:100%;
 }
 .card-head{display:flex; align-items:center; gap:9px; margin-bottom:14px; flex-wrap:wrap}
 .card-head h2{font-size:14.5px; font-weight:700; letter-spacing:-.01em}
@@ -682,13 +683,12 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
 
 .ct-line-row{ display:flex; gap:10px; flex:1 1 100%; }
 .ct-line-row .field{ flex:1 1 0; min-width:0; }
-#txForm{ display:grid; grid-template-columns:1fr 1fr; gap:12px 14px; align-items:start; }
+#txForm{ display:grid; grid-template-columns:1fr 1fr; gap:12px 14px; align-items:start; min-width:0; max-width:100%; }
 #txForm > .form-row:first-of-type,
 #txForm > .form-row#amountRow{ display:contents; }
 #txForm .field{ display:flex; flex-direction:column; gap:5px; min-width:0; }
 #txForm .field label{ margin:0; }
-#txForm #fAmountField,
-#txForm #fCategoryField{ grid-column:1 / -1; }
+#txForm #fAmountField{ grid-column:1 / -1; }
 #txForm #fAmount{
   height:46px; font-size:19px; font-weight:800; letter-spacing:-.02em;
   text-align:right; padding-right:14px;
@@ -741,10 +741,9 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
 }
 
 /* ===== 快速分類磚（圖三） ===== */
-.quick-cats{ display:flex; gap:8px; overflow-x:auto; padding:2px 1px 10px; margin-bottom:2px; scrollbar-width:none; }
-@media (min-width:769px){ .quick-cats{ flex-wrap:wrap; overflow:visible; } }
+.quick-cats{ display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; min-width:0; max-width:100%; padding:2px 1px 10px; margin-bottom:2px; scrollbar-width:none; }
 .quick-cats::-webkit-scrollbar{ display:none; }
-.qc{ flex:0 0 auto; width:74px; padding:10px 4px 8px; border:1px solid var(--border); border-radius:14px; background:var(--card); color:var(--text);
+.qc{ flex:0 0 auto; width:74px; min-width:0; padding:10px 4px 8px; border:1px solid var(--border); border-radius:14px; background:var(--card); color:var(--text);
   display:flex; flex-direction:column; align-items:center; gap:5px; cursor:pointer; font:inherit; font-size:11px; font-weight:600;
   transition:border-color .15s, background .15s, box-shadow .15s, transform .12s; }
 .qc i{ font-size:20px; line-height:1; font-style:normal; }
@@ -753,8 +752,8 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
 .qc:active{ transform:scale(.96); }
 .qc.on{ border-color:var(--primary); box-shadow:0 0 0 2px rgba(14,122,107,.16); background:var(--soft); }
 @media (max-width:768px){
-  .quick-cats{ flex-wrap:wrap; overflow:visible; gap:8px; }
-  .qc{ flex:1 1 calc(25% - 6px); width:auto; padding:9px 4px 7px; font-size:10.5px; border-radius:12px; }
+  .quick-cats{ gap:8px; }
+  .qc{ width:66px; padding:9px 4px 7px; font-size:10.5px; border-radius:12px; }
   .qc i{ font-size:18px; }
 }
 
@@ -930,14 +929,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
                       <option value="transfer">轉帳</option>
                     </select>
                   </div>
+                  <div class="field" id="fAccountField">
+                    <label for="fAccount">帳戶</label>
+                    <select id="fAccount"></select>
+                  </div>
+                  <div class="field" id="fCategoryField">
+                    <label for="fCategory">分類</label>
+                    <select id="fCategory"></select>
+                  </div>
                   <!-- 旅行帳本專用貨幣 -->
                   <div class="field" id="fCurrencyField" hidden style="flex:0 0 100px">
                     <label for="fCurrency">貨幣</label>
                     <select id="fCurrency"></select>
-                  </div>
-                  <div class="field" id="fAccountField">
-                    <label for="fAccount">帳戶</label>
-                    <select id="fAccount"></select>
                   </div>
                   <div class="field" id="toAccountField" hidden>
                     <label for="fToAccount">轉入帳戶</label>
@@ -966,14 +969,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
                 </div>
 
                 <div class="form-row" id="amountRow" style="margin-top:10px">
-                <div class="field" id="fAmountField" style="flex:0 0 150px">
+                <div class="field" id="fAmountField" style="flex:1 1 150px">
                      <label for="fAmount">金額</label>
                      <input type="text" id="fAmount" inputmode="decimal" placeholder="請輸入金額">
                      </div>
-                <div class="field" id="fCategoryField">
-                  <label for="fCategory">分類</label>
-                  <select id="fCategory"></select>
-                </div>
 
                 <div class="form-row" id="transferRow" style="margin-top:10px" hidden>
                   <div class="field" style="flex:1 1 100%">
