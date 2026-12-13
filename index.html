@@ -3380,19 +3380,31 @@ function updateTransferHistory(){
   if(fType.value !== 'transfer' || !from || !to || from.currency === to.currency){ transferHistory.hidden = true; transferHistory.innerHTML = ''; return; }
   transferHistory.hidden = false;
   const A = from.currency, B = to.currency;
-  const pairs = book.txs.filter(t => t.type === 'transfer' && t.rate > 0 &&
-      ((t.currency === A && t.toCurrency === B) || (t.currency === B && t.toCurrency === A))
-    ).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 5);
+  const recs = [];
+  book.txs.forEach(t => {
+    if (t.type === 'transfer') {
+      if (!(t.rate > 0)) return;
+      const S = t.currency, T = t.toCurrency;
+      if (!((S === A && T === B) || (S === B && T === A))) return;
+      recs.push({ date: t.date, createdAt: t.createdAt || 0, S, T, srcAmt: t.amount, tgtAmt: t.toAmount, rate: t.rate, kind: '轉帳' });
+    } else if (t.origCurrency && t.amount != null && t.origAmount != null && t.rate > 0) {
+      const S = t.origCurrency, T = t.currency;
+      if (!((S === A && T === B) || (S === B && T === A))) return;
+      recs.push({ date: t.date, createdAt: t.createdAt || 0, S, T, srcAmt: t.origAmount, tgtAmt: t.amount, rate: t.rate, kind: '外幣' });
+    }
+  });
+  recs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const pairs = recs.slice(0, 5);
   if(pairs.length === 0){ transferHistory.innerHTML = `<span class="hint">尚無 ${esc(A)} ↔ ${esc(B)} 的歷史轉帳匯率</span>`; return; }
-  transferHistory.innerHTML = '<div style="font-weight:600;margin-bottom:6px;color:var(--text);">最近轉帳匯率參考（雙向）</div>' + pairs.map(t => {
-    const reverse = t.currency === B && t.toCurrency === A;
-    const r = Number(t.rate) || (t.amount ? (t.toAmount / t.amount) : 0);
-    const norm = reverse ? (r > 0 ? 1 / r : 0) : r;
-    const orig = `${fmt(t.amount)} ${esc(t.currency)} → ${fmt(t.toAmount)} ${esc(t.toCurrency)}`;
+  transferHistory.innerHTML = '<div style="font-weight:600;margin-bottom:6px;color:var(--text);">最近轉帳匯率參考（雙向）</div>' + pairs.map(r => {
+    const reverse = r.S === B && r.T === A;
+    const norm = reverse ? (r.rate > 0 ? 1 / r.rate : 0) : r.rate;
+    const orig = `${fmt(r.srcAmt)} ${esc(r.S)} → ${fmt(r.tgtAmt)} ${esc(r.T)}`;
+    const tags = [r.kind, reverse ? '反向換算' : ''].filter(Boolean).join(' · ');
     return `<div class="rate-item">
-      <span style="width:42px;color:var(--muted)">${esc(fmtDate(t.date))}</span>
+      <span style="width:42px;color:var(--muted)">${esc(fmtDate(r.date))}</span>
       <span style="font-weight:500">1 ${esc(A)} ≈ <b style="color:var(--primary)">${esc(fmtRate(norm))}</b> ${esc(B)}</span>
-      <span style="color:var(--muted);margin-left:6px;">（${orig}${reverse ? ' · 反向換算' : ''}）</span>
+      <span style="color:var(--muted);margin-left:6px;">（${orig}${tags ? ' · ' + tags : ''}）</span>
     </div>`;
   }).join('');
 }
