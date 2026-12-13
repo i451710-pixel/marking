@@ -627,6 +627,12 @@ body.view-investment #viewMain { display:none; }
 .cat-color input{width:28px;height:28px;border:none;padding:0;margin:-6px;cursor:pointer;background:none;min-height:0}
 .cat-color input::-webkit-color-swatch-wrapper{padding:0}
 .cat-color input::-webkit-color-swatch{border:none}
+.cat-icon-btn{font-size:16px; min-width:26px; flex:0 0 auto; padding:2px 4px; border-radius:8px; line-height:1;}
+.icon-cat{font-size:11px; font-weight:600; color:var(--muted); letter-spacing:.03em; margin:10px 0 5px;}
+.icon-grid{display:grid; grid-template-columns:repeat(8,1fr); gap:6px;}
+.icon-cell{font-size:21px; line-height:1; padding:8px 0; border:1px solid var(--border); border-radius:10px; background:var(--soft); cursor:pointer; font-family:inherit;}
+.icon-cell:hover{border-color:var(--primary); background:var(--card);}
+.icon-cell.on{border-color:var(--primary); box-shadow:0 0 0 2px rgba(14,122,107,.18); background:var(--soft);}
 .mini-btn{ border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer; font-size:10.5px; padding:0 6px; border-radius:6px; line-height:1.7; font-family:inherit; }
 .mini-btn:hover{background:var(--soft); border-color:var(--primary)}
 .sub-list{ list-style:none; margin:5px 0 0; padding:0 0 0 16px; display:flex; flex-wrap:wrap; gap:4px; min-height:4px; }
@@ -757,6 +763,8 @@ input[type=range]::-moz-range-thumb{ width:14px; height:14px; border-radius:50%;
   .quick-cats{ gap:8px; }
   .qc{ width:66px; padding:9px 4px 7px; font-size:10.5px; border-radius:12px; }
   .qc i{ font-size:18px; }
+  .icon-grid{ grid-template-columns:repeat(6,1fr); }
+  .icon-cell{ font-size:19px; padding:7px 0; }
 }
 
 /* ===== 成員頭像與卡片列（圖二） ===== */
@@ -1332,6 +1340,22 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     </div>
   </div>
 
+  <div class="modal-backdrop" id="iconPickerModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h2 id="iconPickerTitle">選擇圖標</h2>
+        <button type="button" class="icon-btn" id="btnCloseIconPicker" title="關閉">✕</button>
+      </div>
+      <div id="iconPickerBody"></div>
+      <div class="modal-actions">
+        <input type="text" id="iconCustomInput" placeholder="或貼上自訂 emoji" maxlength="8" style="flex:1 1 120px">
+        <button type="button" class="btn sm" id="btnIconApplyCustom">套用自訂</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn sm" id="btnIconReset">還原自動</button>
+      </div>
+    </div>
+  </div>
+
  <div class="modal-backdrop" id="settleDetailModal" hidden>
     <div class="modal" role="dialog" aria-modal="true">
       <div class="modal-head">
@@ -1549,6 +1573,7 @@ const eTravelTransferAmount = $('eTravelTransferAmount');
 const manageModal      = $('manageModal');
 const newBookModal     = $('newBookModal');
 const settleDetailModal = $('settleDetailModal');
+const iconPickerModal  = $('iconPickerModal');
 fAmount.addEventListener('blur', () => normalizeAmount(fAmount));
 eAmount.addEventListener('blur', () => normalizeAmount(eAmount));
 
@@ -1678,7 +1703,8 @@ function catColor(name){
 const CAT_EMOJI = [
   ['餐飲','🍜'], ['餐旅','🍜'], ['飲食','🍜'], ['交通','🚇'], ['購物','🛍️'], ['住宿','🏨'],
   ['娛樂','🎬'], ['醫療','💊'], ['家居','🏠'], ['帳單','🧾'], ['旅行','✈️'], ['教育','📚'],
-  ['投資','📈'], ['禮物','🎁'], ['寵物','🐾'], ['保險','🛡️'], ['稅','🏛️'], ['薪資','💰']
+  ['投資','📈'], ['禮物','🎁'], ['寵物','🐾'], ['保險','🛡️'], ['稅','🏛️'], ['薪資','💰'],
+  ['理髮','💇'], ['剪髮','💇'], ['髮型','💇'], ['美髮','💇'], ['維修','🔧'], ['修理','🔧']
 ];
 const MEMBER_COLORS = ['#0E7A6B','#D99A2B','#5B8FB9','#8E7BB5','#D0483F','#3E9DB0','#5E7BB0','#C4794F'];
 function memberColor(name){
@@ -1697,11 +1723,50 @@ function catEmoji(name){
   const hit = CAT_EMOJI.find(([k]) => n.includes(k));
   return hit ? hit[1] : '🏷️';
 }
+function getCatIcon(name){
+  const b = getBook();
+  return (b && b.catIcons && b.catIcons[name]) || catEmoji(name);
+}
+const CAT_ICON_PALETTE = [
+  ['飲食', ['🍜','🍚','☕','🥤','🍔','🍰','🍞','🍎','🥘','🍺']],
+  ['交通', ['🚇','🚌','🚕','🚗','🚲','✈️','🚄','⛽','🅿️','🛂']],
+  ['購物生活', ['🛍️','👕','👟','💄','💊','🛋️','🧺','📦','🎁','🐾']],
+  ['住宿旅遊', ['🏨','🏠','🏖️','⛰️','🗺️','📸','🎫','🚢','🏕️','🌆']],
+  ['娛樂休閒', ['🎬','🎮','🎧','🎤','🎨','📚','⚽','🎲','🎯','🎪']],
+  ['醫療健康', ['💊','🩺','🦷','🏥','🧴','🏃','🥗','😷','🩹','💆']],
+  ['職業服務', ['💇','✂️','🔧','🍳','🔨','💼','🎓','🚕','🎤','🧹']],
+  ['帳務收入', ['🧾','💰','💳','📈','🏦','💵','🏛️','🛡️','📊','🏷️']],
+  ['其它', ['⭐','📱','📧','🌿','🎈','🔔','📌','❓']]
+];
+let iconTarget = { kind: 'expense', name: '' };
+function openIconPicker(kind, name){
+  iconTarget = { kind, name };
+  $('iconPickerTitle').textContent = '圖標：' + name;
+  $('iconCustomInput').value = '';
+  renderIconPicker();
+  iconPickerModal.hidden = false;
+}
+function closeIconPicker(){ iconPickerModal.hidden = true; }
+function renderIconPicker(){
+  const b = getBook();
+  const cur = (b && b.catIcons && b.catIcons[iconTarget.name]) || '';
+  $('iconPickerBody').innerHTML = CAT_ICON_PALETTE.map(g =>
+    `<div class="icon-cat">${g[0]}</div><div class="icon-grid">${g[1].map(e =>
+      `<button type="button" class="icon-cell ${e === cur ? 'on' : ''}" data-icon="${e}">${e}</button>`).join('')}</div>`
+  ).join('');
+}
+function applyCatIcon(emoji){
+  const b = getBook(); if(!b) return;
+  if(!b.catIcons) b.catIcons = {};
+  if(emoji) b.catIcons[iconTarget.name] = emoji;
+  else delete b.catIcons[iconTarget.name];
+  saveState(); refreshAll(); closeIconPicker();
+}
 function renderQuickCats(book){
   const box = $('quickCats'); if(!box) return;
   const cats = (book.categories.expense || []).slice(0, 8);
   box.innerHTML = cats.map(g =>
-    `<button type="button" class="qc" data-qc="${esc(g.name)}"><i>${catEmoji(g.name)}</i><span>${esc(g.name)}</span></button>`
+    `<button type="button" class="qc" data-qc="${esc(g.name)}"><i>${getCatIcon(g.name)}</i><span>${esc(g.name)}</span></button>`
   ).join('');
 }
 function fmtCompact(n){
@@ -1841,6 +1906,7 @@ function normalizeBook(b){
   }
   if (!b.type) b.type = 'basic';
   if (!b.catColors || typeof b.catColors !== 'object') b.catColors = {};
+  if (!b.catIcons || typeof b.catIcons !== 'object') b.catIcons = {};
   b.categories = normalizeCategories(b.categories);
   if(b.defaultAccountId && !b.accounts.some(a => a.id === b.defaultAccountId)){ b.defaultAccountId = null; }
   return b;
@@ -3870,6 +3936,7 @@ function buildCategoryHTML(groups, kind){
     return `
       <li class="cat-group" data-cat-main="${esc(g.name)}" data-kind="${kind}">
         <div class="cat-head">
+          <button type="button" class="icon-btn cat-icon-btn" data-cat-icon="${esc(g.name)}" data-kind="${kind}" title="選擇圖標">${getCatIcon(g.name)}</button>
           <label class="cat-color" title="分類顏色"><input type="color" data-cat-color="${esc(g.name)}" value="${catColor(g.name)}"></label>
           <span class="cat-name">${esc(g.name)}</span>
           <div style="display:flex; gap:2px;">
@@ -5188,6 +5255,18 @@ $('btnDeleteBook').addEventListener('click', () => {
 
 $('btnCloseManage').addEventListener('click', closeManageModal);
 manageModal.addEventListener('click', e => { if(e.target === manageModal) closeManageModal(); });
+$('btnCloseIconPicker').addEventListener('click', closeIconPicker);
+iconPickerModal.addEventListener('click', e => { if(e.target === iconPickerModal) closeIconPicker(); });
+iconPickerModal.addEventListener('click', e => {
+  const cell = e.target.closest('.icon-cell');
+  if(cell){ applyCatIcon(cell.dataset.icon); return; }
+  if(e.target.closest('#btnIconApplyCustom')){
+    const v = $('iconCustomInput').value.trim();
+    if(v) applyCatIcon(v);
+    return;
+  }
+  if(e.target.closest('#btnIconReset')){ applyCatIcon(null); return; }
+});
 
 $('btnCloseEdit').addEventListener('click', closeEditModal);
 $('btnCancelEdit').addEventListener('click', closeEditModal);
@@ -5210,6 +5289,7 @@ document.addEventListener('keydown', e => {
   }
 
   if(e.key === 'Escape'){
+    if(!iconPickerModal.hidden) closeIconPicker();
     if(!editModal.hidden) closeEditModal();
     if(!manageModal.hidden) closeManageModal();
     if(!newBookModal.hidden) newBookModal.hidden = true;
@@ -5659,6 +5739,9 @@ document.addEventListener('click', e => {
 
   const delSubBtn = e.target.closest('[data-del-sub]');
   if(delSubBtn){ removeSubCategory(delSubBtn.dataset.kind, delSubBtn.dataset.parent, delSubBtn.dataset.delSub); return; }
+
+  const catIconBtn = e.target.closest('[data-cat-icon]');
+  if(catIconBtn){ openIconPicker(catIconBtn.dataset.kind, catIconBtn.dataset.catIcon); return; }
 
   const delCatBtn = e.target.closest('[data-del-cat]');
   if(delCatBtn){ removeMainCategory(delCatBtn.dataset.kind, delCatBtn.getAttribute('data-del-cat')); return; }
