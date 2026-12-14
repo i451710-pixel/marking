@@ -129,6 +129,12 @@ input[type=number]{text-align:right}
 .calc-input[readonly] { opacity:1; cursor:pointer; background:var(--card); }
 input:disabled,input[readonly]{opacity:.7; cursor:default; background:var(--soft)}
 .form-row{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-start;}
+#travelRow .field{ flex:1 1 0; min-width:0; }
+.part-unequal{ display:flex; align-items:center; gap:8px; margin:4px 0; }
+.part-unequal .member-tag{ flex:0 0 auto; }
+.part-unequal .part-amt{ flex:1 1 auto; min-width:0; height:34px; padding:6px 10px; border:1px solid var(--border); border-radius:10px; background:var(--soft); color:var(--text); font:inherit; font-size:12.5px; }
+.part-unequal .part-amt:disabled{ opacity:.4; }
+#btnToggleSplit.on{ font-weight:700; }
 .field{display:flex; flex-direction:column; gap:5px; flex:1 1 120px; min-width:0}
 .field.wide{flex:2 1 180px}
 .field label{font-size:11px; font-weight:600; color:var(--muted); letter-spacing:.03em; margin-bottom:1px}
@@ -959,7 +965,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
                 </div>
 
                 <div class="form-row" id="travelRow" hidden style="margin-top:10px">
-                  <div class="field" style="flex:1 1 100%;">
+                  <div class="field" id="fPayersField">
                     <label style="display:flex; align-items:center; justify-content:space-between;">
                       <span id="fPayersLabel">支付明細（由誰付款，金額多少）</span>
                       <span style="font-size:12px; color:var(--primary); font-weight:600;">總計: <span id="fPayerTotal">0.00</span></span>
@@ -969,10 +975,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
                       <button type="button" id="btnAddPayer" class="btn sm" style="padding:4px 8px; font-size:12px;">＋ 添加</button>
                     </div>
                   </div>
-                  <div class="field wide" style="flex:1 1 300px; margin-top:8px;">
-                    <label style="display:flex; align-items:center; justify-content:space-between;">
+                  <div class="field" id="fPartField">
+                    <label style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                       <span id="fPartLabel">消費人（點擊選擇）</span>
-                      <a href="javascript:void(0)" id="btnSelectAllPart" style="font-size:11px; font-weight:normal; color:var(--primary); text-decoration:none;">全選/全不選</a>
+                      <span style="display:flex; gap:10px; align-items:center; flex:0 0 auto;">
+                        <a href="javascript:void(0)" id="btnToggleSplit" style="font-size:11px; font-weight:normal; color:var(--primary); text-decoration:none;">非均分</a>
+                        <a href="javascript:void(0)" id="btnSelectAllPart" style="font-size:11px; font-weight:normal; color:var(--primary); text-decoration:none;">全選/全不選</a>
+                      </span>
                     </label>
                     <div id="fParticipantsGroup" class="checkbox-group"></div>
                   </div>
@@ -1579,6 +1588,8 @@ eAmount.addEventListener('blur', () => normalizeAmount(eAmount));
 
 let fCurrentPayers = [{ name: '', amount: '' }];
 let fCurrentParticipants = [];
+let fSplitUnequal = false;
+let fCurrentParts = {};
 let eCurrentPayers = [{ name: '', amount: '' }];
 let eCurrentParticipants = [];
 
@@ -2749,12 +2760,40 @@ function updatePayerTotal(payers, totalEl) {
   return total;
 }
 
-function renderParticipants(container, participants, onChange) {
+function renderParticipants(container, participants, onChange, opts = {}) {
   const book = getBook();
   const allOptions = new Set(book.members);
   participants.forEach(p => allOptions.add(p));
   if (allOptions.size === 0) {
     container.innerHTML = '<span class="hint" style="font-size:12px;">尚無成員，先到「管理設定」添加旅行人員</span>';
+    return;
+  }
+  const parts = opts.parts || {};
+  if (opts.unequal) {
+    container.innerHTML = [...allOptions].sort().map(m => {
+      const sel = participants.includes(m);
+      const val = parts[m] != null ? parts[m] : '';
+      return `<div class="part-unequal ${sel ? 'selected' : ''}">
+        <span class="member-tag ${sel ? 'selected' : ''}" data-member="${esc(m)}">${esc(m)}</span>
+        <input type="text" class="part-amt calc-input" inputmode="decimal" placeholder="金額" value="${esc(val)}" data-member="${esc(m)}" ${sel ? '' : 'disabled'}>
+      </div>`;
+    }).join('');
+    container.querySelectorAll('.member-tag').forEach(el => {
+      el.addEventListener('click', () => {
+        const m = el.dataset.member;
+        const idx = participants.indexOf(m);
+        const row = el.closest('.part-unequal');
+        const inp = row && row.querySelector('.part-amt');
+        if (idx > -1) { participants.splice(idx, 1); if (inp) inp.disabled = true; }
+        else { participants.push(m); if (inp) inp.disabled = false; }
+        el.classList.toggle('selected');
+        row.classList.toggle('selected');
+        onChange();
+      });
+    });
+    container.querySelectorAll('.part-amt').forEach(inp => {
+      inp.addEventListener('input', () => { if (opts.setParts) opts.setParts(inp.dataset.member, inp.value); });
+    });
     return;
   }
   container.innerHTML = [...allOptions].sort().map(m => `<div class="member-tag ${participants.includes(m) ? 'selected' : ''}" data-member="${esc(m)}">${esc(m)}</div>`).join('');
@@ -2770,6 +2809,10 @@ function renderParticipants(container, participants, onChange) {
 }
 
 /* ================== 结算与多货币 ================== */
+function txShareAmount(t, m, total){
+  if (t.parts && t.parts[m] != null) return Number(t.parts[m]) || 0;
+  return total / t.participants.length;
+}
 function computeSettlement(book){
   const allMembers = new Set(book.members);
   getActiveTxs(book).forEach(t => {
@@ -2809,8 +2852,9 @@ function computeSettlement(book){
       });
       t.participants.forEach(m => {
         if (bal[m] !== undefined) {
-          bal[m] -= perPerson;
-          det[m].push({ kind: 'expense-share', tx: t, amount: -perPerson });
+          const share = txShareAmount(t, m, total);
+          bal[m] -= share;
+          det[m].push({ kind: 'expense-share', tx: t, amount: -share });
         }
       });
     }
@@ -2827,8 +2871,9 @@ function computeSettlement(book){
       });
       t.participants.forEach(m => {
         if (bal[m] !== undefined) {
-          bal[m] += perPerson;
-          det[m].push({ kind: 'income-share', tx: t, amount: perPerson });
+          const share = txShareAmount(t, m, total);
+          bal[m] += share;
+          det[m].push({ kind: 'income-share', tx: t, amount: share });
         }
       });
     }
@@ -2859,13 +2904,12 @@ function computeMemberSpending(book) {
     const spend = currencySpending[cur];
 
     const sign = t.type === 'expense' ? 1 : -1;
-    const perPerson = (total / t.participants.length) * sign;
 
     t.payers.forEach(p => {
       if (p.name && spend[p.name]) spend[p.name].paid += (Number(p.amount) || 0) * sign;
     });
     t.participants.forEach(m => {
-      if (spend[m]) spend[m].share += perPerson;
+      if (spend[m]) spend[m].share += txShareAmount(t, m, total) * sign;
     });
   });
   return currencySpending;
@@ -3388,12 +3432,27 @@ $('btnAddPayer').addEventListener('click', () => {
   onFPayersChange();
 });
 
+function renderFParticipants() {
+  renderParticipants(fParticipantsGroup, fCurrentParticipants, onFParticipantsChange, {
+    unequal: fSplitUnequal, parts: fCurrentParts,
+    setParts: (m, v) => { fCurrentParts[m] = v; }
+  });
+  const tog = $('btnToggleSplit');
+  if (tog) { tog.classList.toggle('on', fSplitUnequal); tog.textContent = fSplitUnequal ? '均分' : '非均分'; }
+}
+
 $('btnSelectAllPart').addEventListener('click', () => {
   const book = getBook();
   const members = book.members;
   if (fCurrentParticipants.length === members.length) { fCurrentParticipants.length = 0; }
   else { fCurrentParticipants.length = 0; fCurrentParticipants.push(...members); }
-  renderParticipants(fParticipantsGroup, fCurrentParticipants, onFParticipantsChange);
+  renderFParticipants();
+});
+
+$('btnToggleSplit').addEventListener('click', () => {
+  fSplitUnequal = !fSplitUnequal;
+  if (!fSplitUnequal) fCurrentParts = {};
+  renderFParticipants();
 });
 
 function onEPayersChange() {
@@ -4457,7 +4516,7 @@ function addMember() {
   book.txs.push({ id: uid(), date: todayStr(), type: 'member_join', memberName: v, createdAt: Date.now() });
   refreshMemberSelects(book);
   renderPayers(fPayersList, fCurrentPayers, fPayerTotal, onFPayersChange);
-  renderParticipants(fParticipantsGroup, fCurrentParticipants, onFParticipantsChange);
+  renderFParticipants();
   input.value = '';
   saveState(); refreshAll();
   input.focus();
@@ -4472,7 +4531,7 @@ function removeMember(name) {
   for(let i = fCurrentParticipants.length - 1; i >= 0; i--) { if (fCurrentParticipants[i] === name) fCurrentParticipants.splice(i, 1); }
   refreshMemberSelects(book);
   renderPayers(fPayersList, fCurrentPayers, fPayerTotal, onFPayersChange);
-  renderParticipants(fParticipantsGroup, fCurrentParticipants, onFParticipantsChange);
+  renderFParticipants();
   saveState(); refreshAll();
 }
 
@@ -5175,8 +5234,9 @@ bookList.addEventListener('click', e => {
   searchInput.value = ''; accFilter.value = ''; fAccount.value = ''; transferOrder = [];
   fCurrentPayers = [{ name: '', amount: '' }];
   fCurrentParticipants.length = 0;
+  fSplitUnequal = false; fCurrentParts = {};
   renderPayers(fPayersList, fCurrentPayers, fPayerTotal, onFPayersChange);
-  renderParticipants(fParticipantsGroup, fCurrentParticipants, onFParticipantsChange);
+  renderFParticipants();
   chartInitialized = false;
   openMonths = new Set();
   openMonthsInitialized = false;
@@ -5190,8 +5250,9 @@ $('mobileBookSelect').addEventListener('change', (e) => {
   searchInput.value = ''; accFilter.value = ''; fAccount.value = ''; transferOrder = [];
   fCurrentPayers = [{ name: '', amount: '' }];
   fCurrentParticipants.length = 0;
+  fSplitUnequal = false; fCurrentParts = {};
   renderPayers(fPayersList, fCurrentPayers, fPayerTotal, onFPayersChange);
-  renderParticipants(fParticipantsGroup, fCurrentParticipants, onFParticipantsChange);
+  renderFParticipants();
   chartInitialized = false;
   openMonths = new Set();
   openMonthsInitialized = false;
@@ -5438,6 +5499,12 @@ txForm.addEventListener('submit', e => {
       selectedNodes.forEach(node => fCurrentParticipants.push(node.dataset.member));
     }
     if (fCurrentParticipants.length === 0) { alert('請至少選擇一位' + (type === 'expense' ? '消費人' : '參與人')); return; }
+    if (fSplitUnequal) {
+      for (const m of fCurrentParticipants) {
+        const v = round2(evalAmount(fCurrentParts[m]));
+        if (!(v > 0)) { alert(`請填寫 ${m} 的分攤金額`); return; }
+      }
+    }
     amount = round2(validPayers.reduce((sum, p) => sum + evalAmount(p.amount), 0));
   } else {
     const amountStr = fAmount.value.trim();
@@ -5474,6 +5541,12 @@ txForm.addEventListener('submit', e => {
       amount: round2(evalAmount(p.amount))
     }));
     tx.participants = [...fCurrentParticipants];
+    if (fSplitUnequal) {
+      tx.parts = {};
+      fCurrentParticipants.forEach(m => { tx.parts[m] = round2(evalAmount(fCurrentParts[m])); });
+    } else {
+      delete tx.parts;
+    }
   }
 
   if(hasOrig){ tx.origCurrency = oc; tx.origAmount = oa; if(hasAmount){ tx.rate = Math.round((amount / oa) * 1e6) / 1e6; } }
@@ -5485,8 +5558,9 @@ txForm.addEventListener('submit', e => {
   fNote.value = '';
   fCurrentPayers = [{ name: '', amount: '' }];
   fCurrentParticipants.length = 0;
+  fSplitUnequal = false; fCurrentParts = {};
   renderPayers(fPayersList, fCurrentPayers, fPayerTotal, onFPayersChange);
-  renderParticipants(fParticipantsGroup, fCurrentParticipants, onFParticipantsChange);
+  renderFParticipants();
   foreignDetails.open = false;
 
   saveState();
@@ -5610,8 +5684,9 @@ editForm.addEventListener('submit', e => {
         name: p.name.trim(), amount: round2(evalAmount(p.amount))
       }));
       tx.participants = [...eCurrentParticipants];
+    delete tx.parts;
     } else {
-      delete tx.payers; delete tx.participants;
+      delete tx.payers; delete tx.participants; delete tx.parts;
     }
 
     if(hasOrig){ tx.origCurrency = oc; tx.origAmount = oa; if(hasAmount){ tx.rate = Math.round((amount / oa) * 1e6) / 1e6; } }
@@ -6067,7 +6142,7 @@ document.addEventListener('input', (e) => {
     refreshMemberSelects(book);
     refreshCategoryOptions(book);
     renderPayers(fPayersList, fCurrentPayers, fPayerTotal, onFPayersChange);
-    renderParticipants(fParticipantsGroup, fCurrentParticipants, onFParticipantsChange);
+    renderFParticipants();
     initCalcInputs();
     render();
     applyTypeUI();
