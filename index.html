@@ -324,7 +324,7 @@ input:disabled,input[readonly]{opacity:.7; cursor:default; background:var(--soft
 }
 .back-top-fab {
   position:fixed; right:16px; bottom:88px; z-index:1050;
-  width:30px; height:30px; border-radius:50%;
+  width:48px; height:48px; border-radius:50%;
   border:none; background:var(--primary); color:var(--on-primary);
   font-size:22px; font-weight:900; line-height:1; cursor:pointer;
   display:none; align-items:center; justify-content:center;
@@ -869,23 +869,23 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
                 </div>
               </div>
                 <div class="charts-toolbar">
-                <div class="field" style="flex:0 0 100px">
+                <div class="field" style="flex:1 1 0; min-width:0">
                   <label for="chartPeriod">圓餅圖週期</label>
                   <select id="chartPeriod">
                     <option value="year">每年</option>
-                    <option value="month">每月</option>
+                    <option value="month" selected>每月</option>
                     <option value="custom">自選期間</option>
                   </select>
                 </div>
-                <div class="field" id="chartAccountField" style="flex:1 1 120px">
+                <div class="field" id="chartAccountField" style="flex:1 1 0; min-width:0">
                   <label for="chartAccount">帳戶</label>
                   <select id="chartAccount"><option value="">全部帳戶</option></select>
                 </div>
-                <div class="field" id="chartYearField" style="flex:0 0 100px">
+                <div class="field" id="chartYearField" style="flex:1 1 0; min-width:0">
                   <label for="chartYear">年份</label>
                   <select id="chartYear"></select>
                 </div>
-                <div class="field" id="chartMonthField" style="flex:0 0 80px">
+                <div class="field" id="chartMonthField" style="flex:1 1 0; min-width:0">
                   <label for="chartMonth">月份</label>
                   <select id="chartMonth">
                     <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
@@ -2442,30 +2442,9 @@ function refreshCategoryOptions(book){
   const kind = fType.value === 'income' ? 'income' : 'expense';
   const groups = book.categories[kind] || [];
 
-  const usageCount = {};
-  getActiveTxs(book).forEach(t => {
-    if (t.type === kind && t.category) {
-      let mainCat = t.category.split('/')[0].trim();
-      if (mainCat) usageCount[mainCat] = (usageCount[mainCat] || 0) + 1;
-    }
-  });
-  const topCats = Object.keys(usageCount).sort((a, b) => usageCount[b] - usageCount[a]).slice(0, 3);
-
   const buildOptions = (targetSel) => {
     const prev = targetSel.value;
     let html = '<option value="">（未分類）</option>';
-
-    if (topCats.length > 0) {
-      html += `<optgroup label="🔥 常用">`;
-      for (const name of topCats) {
-        const g = groups.find(x => x.name === name);
-        if (g && g.children.length === 0) { html += `<option value="${esc(g.name)}">${esc(g.name)}</option>`; }
-        else if (g && g.children.length > 0) {
-          for(const c of g.children) { html += `<option value="${esc(g.name)} / ${esc(c)}">${esc(g.name)} / ${esc(c)}</option>`; }
-        }
-      }
-      html += `</optgroup>`;
-    }
 
     html += `<optgroup label="所有分類">`;
     for(const g of groups){
@@ -4165,6 +4144,8 @@ function initChartSelectors() {
   if (!chartInitialized) {
     if (sortedYears.includes(currentYear)) yearSel.value = currentYear;
     monthSel.value = String(new Date().getMonth() + 1);
+    const cp = $('chartPeriod');
+    if (cp) cp.value = 'month';
     chartInitialized = true;
   } else {
     if (sortedYears.includes(prevYear)) yearSel.value = prevYear;
@@ -4197,8 +4178,7 @@ function refreshLineCategorySelect(book) {
 
 function syncChartToYearFilter(){
   if(!currentYearFilter) return;
-  const cp=$('chartPeriod'), cy=$('chartYear');
-  if(cp) cp.value='year';
+  const cy=$('chartYear');
   if(cy && [...cy.options].some(o=>o.value===currentYearFilter)) cy.value=currentYearFilter;
 }
 function drawCharts() {
