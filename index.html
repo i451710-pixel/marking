@@ -323,8 +323,8 @@ input:disabled,input[readonly]{opacity:.7; cursor:default; background:var(--soft
   z-index:90; box-shadow:0 -6px 20px -16px rgba(16,40,34,.5); backdrop-filter:blur(8px);
 }
 .back-top-fab {
-  position:fixed; right:16px; bottom:88px; z-index:95;
-  width:24px; height:24px; border-radius:50%;
+  position:fixed; right:16px; bottom:88px; z-index:1050;
+  width:30px; height:30px; border-radius:50%;
   border:none; background:var(--primary); color:var(--on-primary);
   font-size:22px; font-weight:900; line-height:1; cursor:pointer;
   display:none; align-items:center; justify-content:center;
@@ -1531,22 +1531,29 @@ const fToAccount       = $('fToAccount');
 const fCurrency        = $('fCurrency');
 const backTopFab       = $('btnBackTop');
 
+function getActiveScroller() {
+  const detail = $('settleDetailModal');
+  if (detail && !detail.hidden) return detail;
+  return document.querySelector('.main-wrapper');
+}
 function toggleBackTop() {
   if (!backTopFab) return;
   const manageOpen = $('manageModal') && !$('manageModal').hidden;
   if (window.innerWidth > 768 || document.body.classList.contains('view-investment') || manageOpen) {
     backTopFab.classList.remove('show'); return;
   }
-  const scroller = document.querySelector('.main-wrapper');
-  const y = (window.scrollY || 0) + (scroller ? scroller.scrollTop : 0);
+  const scroller = getActiveScroller();
+  const y = scroller === detailModal ? scroller.scrollTop : (window.scrollY || 0) + (scroller ? scroller.scrollTop : 0);
   backTopFab.classList.toggle('show', y > 320);
 }
 window.addEventListener('scroll', toggleBackTop, { passive: true });
 window.addEventListener('resize', toggleBackTop);
+const detailModal = $('settleDetailModal');
+if (detailModal) detailModal.addEventListener('scroll', toggleBackTop, { passive: true });
 backTopFab.addEventListener('click', () => {
-  const scroller = document.querySelector('.main-wrapper');
+  const scroller = getActiveScroller();
   if (scroller && scroller.scrollTop > 0) scroller.scrollTo({ top: 0, behavior: 'smooth' });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  else window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 function normalizeAmount(el){
@@ -3162,11 +3169,13 @@ function openSettlementDetail(memberName){
   if (!hasAnyData) html = '<div class="settle-detail-empty">此成員沒有任何分帳紀錄</div>';
   
   html += `<div class="settle-detail-hint" style="text-align:left; background:var(--soft); padding:10px; border-radius:8px; margin-top:15px; font-size:12px; line-height:1.6;">
-    💡 <b>借貸邏輯說明：</b><br>本表計算的是「最終誰該給誰多少錢」。<br>• <b>借出</b>：你幫他付了錢，他欠你錢，所以你「應收增加」。<br>• <b>借入</b>：別人幫你付了錢，你欠他錢，所以你「應付增加」。
+    💡 <b>邏輯說明：</b><b>借出</b>：「應收增加」。<br>• <b>借入</b>：「應付增加」。
   </div>`;
 
   $('settleDetailBody').innerHTML = html;
   settleDetailModal.hidden = false;
+  settleDetailModal.scrollTop = 0;
+  toggleBackTop();
 }
 
 function openSpendingDetail(memberName) {
@@ -3221,9 +3230,11 @@ function openSpendingDetail(memberName) {
   if (!hasAnyData) html = '<div class="settle-detail-empty">此成員沒有任何消費紀錄</div>';
   $('settleDetailBody').innerHTML = html;
   settleDetailModal.hidden = false;
+  settleDetailModal.scrollTop = 0;
+  toggleBackTop();
 }
 
-function closeSettlementDetail(){ settleDetailModal.hidden = true; }
+function closeSettlementDetail(){ settleDetailModal.hidden = true; toggleBackTop(); }
 
 /* ================== 預算功能 ================== */
 function initBudgetView() {
