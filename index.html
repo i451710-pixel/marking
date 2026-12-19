@@ -1236,11 +1236,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
             </div>
           </div>
           <div class="field wide" style="flex:1 1 300px; margin-top:8px;">
-            <label style="display:flex; align-items:center; justify-content:space-between;">
+            <label style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
               <span id="ePartLabel">消費人</span>
-              <a href="javascript:void(0)" id="btnSelectAllEditPart" style="font-size:11px; font-weight:normal; color:var(--primary); text-decoration:none;">全選/全不選</a>
+              <span style="display:flex; gap:10px; align-items:center; flex:0 0 auto;">
+                <a href="javascript:void(0)" id="btnToggleSplitEdit" style="font-size:11px; font-weight:normal; color:var(--primary); text-decoration:none;">非均分</a>
+                <a href="javascript:void(0)" id="btnSelectAllEditPart" style="font-size:11px; font-weight:normal; color:var(--primary); text-decoration:none;">全選/全不選</a>
+              </span>
             </label>
             <div id="eParticipantsGroup" class="checkbox-group"></div>
+            <div id="ePartDiff" class="hint" style="margin-top:6px; display:none;"></div>
           </div>
         </div>
 
@@ -1638,6 +1642,8 @@ let fSplitUnequal = false;
 let fCurrentParts = {};
 let eCurrentPayers = [{ name: '', amount: '' }];
 let eCurrentParticipants = [];
+let eSplitUnequal = false;
+let eCurrentParts = {};
 
 let openMonths = new Set();
 let openMonthsInitialized = false;
@@ -3530,6 +3536,7 @@ $('btnToggleSplit').addEventListener('click', () => {
 function onEPayersChange() {
   const total = updatePayerTotal(eCurrentPayers, ePayerTotal);
   eAmount.value = round2(total);
+  updateEPartDiff();
 }
 
 $('btnAddEditPayer').addEventListener('click', () => {
@@ -3538,12 +3545,55 @@ $('btnAddEditPayer').addEventListener('click', () => {
   onEPayersChange();
 });
 
+function updateEPartDiff() {
+  const box = $('ePartDiff');
+  if (!box) return;
+  const book = getBook();
+  const isTravelTx = book && book.type === 'travel' && (eType.value === 'expense' || eType.value === 'income');
+  if (!eSplitUnequal || !isTravelTx) { box.style.display = 'none'; return; }
+  const total = evalAmount(eAmount.value) || 0;
+  let sum = 0;
+  eCurrentParticipants.forEach(m => { const v = evalAmount(eCurrentParts[m]); if (v > 0) sum += v; });
+  if (total <= 0) {
+    box.style.display = 'block'; box.textContent = '填寫支付金額後計算分攤差額'; box.style.color = 'var(--muted)';
+    return;
+  }
+  const diff = round2(total - sum);
+  if (Math.abs(diff) < 0.005) {
+    box.style.display = 'block'; box.textContent = '分攤金額與總額相符 ✓'; box.style.color = 'var(--green)';
+  } else {
+    box.style.display = 'block'; box.textContent = `差額：${fmt(Math.abs(diff))}（${diff > 0 ? '尚缺' : '超出'}）`; box.style.color = 'var(--red)';
+  }
+}
+
+function renderEParticipants() {
+  renderParticipants(eParticipantsGroup, eCurrentParticipants, () => {}, {
+    unequal: eSplitUnequal, parts: eCurrentParts,
+    setParts: (m, v) => { eCurrentParts[m] = v; },
+    onPartsInput: updateEPartDiff
+  });
+  updateEPartDiff();
+  const tog = $('btnToggleSplitEdit');
+  if (tog) { tog.classList.toggle('on', eSplitUnequal); tog.textContent = eSplitUnequal ? '均分' : '非均分'; }
+  const lbl = $('ePartLabel');
+  if (lbl) {
+    const base = eType.value === 'income' ? '參與人' : '消費人';
+    lbl.textContent = base + (eSplitUnequal ? '（點擊選擇，非均分）' : '（點擊選擇，平均分攤）');
+  }
+}
+
+$('btnToggleSplitEdit').addEventListener('click', () => {
+  eSplitUnequal = !eSplitUnequal;
+  if (!eSplitUnequal) eCurrentParts = {};
+  renderEParticipants();
+});
+
 $('btnSelectAllEditPart').addEventListener('click', () => {
   const book = getBook();
   const members = book.members;
   if (eCurrentParticipants.length === members.length) { eCurrentParticipants.length = 0; }
   else { eCurrentParticipants.length = 0; eCurrentParticipants.push(...members); }
-  renderParticipants(eParticipantsGroup, eCurrentParticipants, () => {});
+  renderEParticipants();
 });
 
 /* ================== 普通账簿转账 ================== */
@@ -4401,12 +4451,16 @@ function openEditModal(txId){
     eCurrentPayers = tx.payers ? JSON.parse(JSON.stringify(tx.payers)) : [];
     if (eCurrentPayers.length === 0) eCurrentPayers.push({ name: '', amount: '' });
     eCurrentParticipants = tx.participants ? [...tx.participants] : [];
+    eSplitUnequal = !!(tx.parts && Object.keys(tx.parts).length);
+    eCurrentParts = tx.parts ? JSON.parse(JSON.stringify(tx.parts)) : {};
     renderPayers(ePayersList, eCurrentPayers, ePayerTotal, onEPayersChange);
-    renderParticipants(eParticipantsGroup, eCurrentParticipants, () => {});
+    renderEParticipants();
     eCurrency.value = tx.currency || book.currencies[0] || 'HKD';
   } else {
     eCurrentPayers = [{ name: '', amount: '' }];
     eCurrentParticipants = [];
+    eSplitUnequal = false;
+    eCurrentParts = {};
   }
 
   if(tx.type === 'transfer'){
@@ -4451,6 +4505,10 @@ function openEditModal(txId){
   editTransferOrder = [];
   applyEditTypeUI();
   if (!isTravel) syncEditTransferCurrency();
+  if (isTravel && (tx.type === 'expense' || tx.type === 'income')) {
+    eAmount.value = tx.amount != null ? tx.amount : '';
+    renderEParticipants();
+  }
   editModal.hidden = false;
   setTimeout(() => { eDate.focus(); }, 30);
 }
@@ -5654,6 +5712,7 @@ eType.addEventListener('change', () => {
   else refreshEditCategoryOptions(book, eType.value, eCategory.value);
   applyEditTypeUI();
   if (book.type !== 'travel') syncEditTransferCurrency();
+  else if (eType.value === 'expense' || eType.value === 'income') renderEParticipants();
 });
 
 eAccount.addEventListener('change', () => {
@@ -5729,6 +5788,16 @@ editForm.addEventListener('submit', e => {
         selectedNodes.forEach(node => eCurrentParticipants.push(node.dataset.member));
       }
       if (eCurrentParticipants.length === 0) { alert('請至少選擇一位' + (type === 'expense' ? '消費人' : '參與人')); return; }
+      if (eSplitUnequal) {
+        for (const m of eCurrentParticipants) {
+          const v = round2(evalAmount(eCurrentParts[m]));
+          if (!(v > 0)) { alert(`請填寫 ${m} 的分攤金額`); return; }
+        }
+        const partsSum = eCurrentParticipants.reduce((s, m) => s + round2(evalAmount(eCurrentParts[m])), 0);
+        const totalAmt = round2(validPayers.reduce((s, p) => s + evalAmount(p.amount), 0));
+        const diff = round2(totalAmt - partsSum);
+        if (Math.abs(diff) >= 0.005) { alert(`分攤金額與總額不符，差額 ${fmt(Math.abs(diff))}（${diff > 0 ? '尚缺' : '超出'}）`); return; }
+      }
       amount = round2(validPayers.reduce((sum, p) => sum + evalAmount(p.amount), 0));
     } else {
       const amountStr = eAmount.value.trim();
@@ -5763,7 +5832,12 @@ editForm.addEventListener('submit', e => {
         name: p.name.trim(), amount: round2(evalAmount(p.amount))
       }));
       tx.participants = [...eCurrentParticipants];
-    delete tx.parts;
+      if (eSplitUnequal) {
+        tx.parts = {};
+        eCurrentParticipants.forEach(m => { tx.parts[m] = round2(evalAmount(eCurrentParts[m])); });
+      } else {
+        delete tx.parts;
+      }
     } else {
       delete tx.payers; delete tx.participants; delete tx.parts;
     }
