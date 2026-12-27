@@ -498,7 +498,7 @@ body.view-investment #viewMain { display:none; }
 .calc-panel {
   position:fixed; bottom:0; left:0; right:0; background:var(--card);
   border-top:1px solid var(--border); box-shadow:0 -14px 40px -20px rgba(16,40,34,.55);
-  z-index:250; padding:10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index:1100; padding:10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
   max-width:480px; margin:0 auto; border-radius:18px 18px 0 0;
   animation:calcSlideUp .18s ease;
 }
@@ -524,6 +524,26 @@ body.view-investment #viewMain { display:none; }
 .calc-grid .fn { color:var(--muted); }
 .calc-grid .eq { background:var(--gold); color:#fff; border-color:transparent; }
 .calc-grid .ok { grid-column:span 2; background:var(--primary); color:var(--on-primary); border-color:transparent; font-size:15px; font-weight:700 }
+
+/* 計算器開啟時隱藏「回到頂部」FAB，避免壓住 + / 完成 鍵 */
+body.calc-open .back-top-fab { display:none !important; }
+
+/* 手機端：計算器縮短收窄，不再佔掉半屏 */
+@media (max-width:768px){
+  .calc-panel {
+    max-width:100%; border-radius:14px 14px 0 0;
+    padding:6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .calc-header { padding:2px 2px 6px; margin-bottom:6px; }
+  .calc-title { font-size:12px; }
+  .calc-expr { font-size:16px; }
+  .calc-grid { gap:5px; }
+  .calc-grid button {
+    height:36px; padding:0; font-size:15.5px; border-radius:9px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .calc-grid .ok { font-size:14px; }
+}
 
 /* ===== 預算 ===== */
 .budget-mode-toggle { display:flex; gap:4px; }
@@ -4863,10 +4883,12 @@ function openCalculator(target) {
   calcExpr = raw;
   updateCalcDisplay();
   $('calcPanel').hidden = false;
+  document.body.classList.add('calc-open');
 }
 
 function closeCalculator() {
   $('calcPanel').hidden = true;
+  document.body.classList.remove('calc-open');
   calcTarget = null;
   calcExpr = '';
 }
